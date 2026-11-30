@@ -39,8 +39,8 @@ commit. Concurrent service runs reapply their changes on top of the latest
 GitOps commit if a push races with another run.
 
 - Build publishes the image and chart on `main`, `develop`, and `v*` tags.
-  Build Auth runs SonarCloud on `main` and `develop`, with Quality Gate status published on `main`. Only builds from
-  `develop` update `fluxcd-repository/master`.
+  Only builds from `develop` update `fluxcd-repository/master`.
+  SonarQube Cloud uses Automatic Analysis.
 - PR Validation runs on same-repository PRs targeting `main` or `develop`.
   Its CI credentials allow publication, so only use it for trusted
   contributors. Fork triggers and secret sharing are disabled.
@@ -54,10 +54,9 @@ GitOps commit if a push races with another run.
    `TF_VAR_fluxpay_ghcr_token`, `TF_VAR_fluxpay_gitops_repository`, and
    `TF_VAR_fluxpay_gitops_token`. Use separate credentials for package write
    access and for Git contents write access to the GitOps repository.
-   Set `TF_VAR_manage_sonarcloud=true` and configure the SonarCloud connection.
 2. Make sure both API branches have the new YAML. Review and apply the
    Terraform plan to grant the existing pipelines the new variable groups and
-   service connection permissions. Confirm Build Auth can access the SonarCloud project `FluxPayProject_FluxPayAPI`.
+   service connection permissions.
 3. Verify all three Build pipelines publish their respective image and chart
    and that builds from `develop` commit the matching GitOps pins.
 4. Verify Flux reconciliation and rollout once the cluster is running. If a
