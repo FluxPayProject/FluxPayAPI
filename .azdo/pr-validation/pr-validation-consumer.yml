@@ -67,6 +67,7 @@ stages:
         unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj'
         shouldRunUnitTests: true
         shouldRunIntegrationTests: true
+        testBuildPath: '$(System.DefaultWorkingDirectory)/.azdo/test-filters/consumer.slnf'
         integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj'
         sonarCloudEnabled: false
         scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh"

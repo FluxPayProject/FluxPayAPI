@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "..\\..\\FluxPayAPI.sln",
+    "projects": [
+      "src\\sender\\FluxPayAPI.Sender.UnitTests\\FluxPayAPI.Sender.UnitTests.csproj",
+      "src\\sender\\FluxPayAPI.Sender.IntegrationTests\\FluxPayAPI.Sender.IntegrationTests.csproj"
+    ]
+  }
+}

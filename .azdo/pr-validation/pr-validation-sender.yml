@@ -67,6 +67,7 @@ stages:
         unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj'
         shouldRunIntegrationTests: true
         shouldRunUnitTests: true
+        testBuildPath: '$(System.DefaultWorkingDirectory)/.azdo/test-filters/sender.slnf'
         integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj'
         sonarCloudEnabled: false
         scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-sender.sh"
