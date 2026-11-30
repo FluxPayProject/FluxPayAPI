@@ -67,10 +67,10 @@ Setup: [Azure infrastructure](terraform/infrastructure/README.md),
 Ansible bootstraps Flux Operator on AKS. Flux reads `clusters/aks` from the
 `master` branch of the [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository).
 
-The platform installs CloudNativePG, the Redis Enterprise Operator, cert-manager,
-and Traefik from their official Helm charts. RabbitMQ Cluster Operator
-uses upstream Kubernetes manifests. The database and broker instances are
-declared as resources managed by their respective operators.
+The platform installs CloudNativePG, Valkey, cert-manager, and Traefik from
+their official Helm charts. RabbitMQ Cluster Operator uses upstream Kubernetes
+manifests. PostgreSQL and RabbitMQ are managed by their operators. Valkey uses
+Sentinel for failover and HAProxy for Authorization's write endpoint.
 
 The AKS overlay defines separate Helm releases for Authorization, Sender, and
 Consumer. The [application charts](charts/) are packaged by the Authorization
@@ -117,6 +117,8 @@ archived assets and the dev acceptance checks.
 - SonarCloud: https://sonarcloud.io/organizations/fluxpayproject/projects
 
 ## How to run Docker compose
+
+Compose uses PostgreSQL `18.7` and RabbitMQ `4.4.1`.
 
 ### Windows
 

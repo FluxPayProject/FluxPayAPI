@@ -14,10 +14,9 @@ Flux reconciles the platform from Git. Dev deployments use pinned chart and imag
 versions, explicit dependencies, external Secrets and CSI-backed storage. The
 archived PowerShell installers and manifests serve as a migration reference.
 
-The platform uses cert-manager, RabbitMQ Cluster Operator and Redis Enterprise
-Operator. PostgreSQL uses the official CloudNativePG operator Helm chart. Flux
-declares platform workloads as operator resources: `Cluster`, `RabbitmqCluster`,
-`RedisEnterpriseCluster` and `RedisEnterpriseDatabase`.
+Flux installs cert-manager, CloudNativePG and Valkey from their official charts.
+PostgreSQL and RabbitMQ use operator-managed resources. Valkey uses Sentinel
+and the HAProxy endpoint from chart 1.0.0.
 
 ## Complete archive inventory
 
@@ -27,14 +26,14 @@ relative to the Flux repository unless explicitly stated otherwise.
 ### PostgreSQL
 
 - `postgres/Deploy-Postgres.ps1` → `base/postgresql-operator/release.yml`
-  (official CloudNativePG chart 0.29.1, operator 1.30.1),
+  (official CloudNativePG chart 0.29.2, operator 1.30.2),
   `base/postgresql/cluster.yml` and `overlays/aks/postgresql/values.yml`.
 - `postgres/pgsql-helm/Chart.yaml` → retired custom chart; the operator owns
   PostgreSQL installation and lifecycle.
 - `postgres/pgsql-helm/values.yaml` → cluster settings and the external
   `pgsql-dev/postgresql-auth` Secret. Credentials are not copied from the archive.
 - `postgres/pgsql-helm/templates/deployment.yaml` → CloudNativePG `Cluster`,
-  one instance, PostgreSQL 15.19-system-trixie pinned by digest. The operator
+  one instance, PostgreSQL 18.7-system-trixie pinned by digest. The operator
   creates database pods and handles their lifecycle.
 - `postgres/pgsql-helm/templates/service.yaml` → operator-created Services;
   applications use `pgsql-dev-rw` in `pgsql-dev`.
@@ -59,25 +58,21 @@ not adopted automatically.
   `overlays/aks/rabbit-mq-operator-crds`, after cert-manager. Preserve namespace
   `rabbit-mq-operator` and patch certificate DNS names/webhook CA references.
   `base/rabbitmq/cluster.yml` directly declares a `RabbitmqCluster` with
-  digest-pinned RabbitMQ 4.3.4, one replica, external credential Secret and 8Gi
+  digest-pinned RabbitMQ 4.4.1, one replica, external credential Secret and 8Gi
   CSI storage. No wrapper Helm chart is required. Readiness checks
   `AllReplicasReady` and `ReconcileSuccess` on the server resource.
 - `rabbitmq/Uninstall-RabbitMq.ps1` → retired destructive cleanup. It deletes
   namespace PVCs; do not use it for migration or rollback.
 
-### Redis and certificates
+### Valkey and certificates
 
-- `redis/Install-Redis.ps1` → reuse the official Redis Enterprise Operator chart
-  8.2.0-13. `base/redis-cluster/cluster.yml` and its AKS overlay declare a
-  three-node `RedisEnterpriseCluster` using matching Enterprise 8.2.0-46.13.
-  Each node requests 2 CPU, 4Gi RAM and a 12Gi CSI volume (36Gi storage total).
-  `base/redis/database.yml` declares one `RedisEnterpriseDatabase` in the
-  operator's `redis-operator` namespace: 128MB, one primary shard, replication,
-  `aofEverySecond`, `noeviction`, and external `redis-auth` password Secret.
-  The database waits for cluster readiness. A single internal endpoint serves
-  Authorization. Enterprise licensing is required after the default trial.
+- `redis/Install-Redis.ps1` → retired. Use `base/valkey/release.yml` and
+  `overlays/aks/valkey` for a fresh AKS installation. Two Valkey pods
+  use one `1Gi` CSI claim each. Three Sentinel pods run on separate
+  worker nodes with quorum 2. Three HAProxy pods route Authorization to
+  the elected primary.
 - `cert-manager/Install-Cert-Manager.ps1` → reuse `base/cert-manager-crds`, with
-  the AKS overlay pinning the v1.21.1 chart digest and bounded Helm actions.
+  the AKS overlay pinning the v1.21.3 chart digest and bounded Helm actions.
   The chart owns CRDs; the separate archived `latest` CRD installation is retired.
   The [application deployment guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/applications.md)
   describes the public issuer and TLS configuration.
@@ -123,7 +118,7 @@ GitRepository and verify that the source becomes Ready.
   `DatabaseConnectionString` selects AuthorizationDb, SenderDb or ConsumerDb.
 - RabbitMQ host: `rabbitmq-cluster.rabbitmq-dev.svc.cluster.local:5672`, vhost
   `/`; supply matching `RabbitMqUsername` and `RabbitMqPassword`.
-- Redis endpoint: `event-redis.redis-operator.svc.cluster.local:6379`;
+- Valkey endpoint: `valkey-haproxy.valkey-dev.svc.cluster.local:6379`;
   Authorization uses `RedisUrl` and `RedisPassword`.
 
 Configure these endpoints in the application deployment and deliver Secrets
@@ -134,7 +129,7 @@ into the same namespace as the workloads that reference them.
 Use the Flux repository's detailed dev guide before any apply. Inventory actual
 releases, controller ownership and data first. A fresh cluster and migration of
 existing state are different procedures. Back up and test restore of all
-databases, durable RabbitMQ messages and Redis authentication keys. Never mount
+databases and durable RabbitMQ messages when retaining existing state. Never mount
 an old data directory into a different database major without a tested upgrade.
 
 The existing `clusters/aks` root path and cert-manager/operator reconciliation
@@ -144,12 +139,12 @@ controller pruning settings first, then resume. The RabbitMQ operator overlay
 stops declaring a duplicate Namespace: this must transfer inventory ownership
 without pruning the root-owned namespace. See the AKS guide for the sequence.
 Retain the actual Helm release/storage namespace when adopting a compatible release.
-CloudNativePG/Redis Enterprise layout changes need a supported import or restore
-and application cutover. Do not force resource takeover or delete PVCs to resolve conflicts.
+CloudNativePG layout changes need a supported import or restore and application
+cutover. Preserve existing PVCs.
 
-The Redis cluster and database use the existing operator in `redis-operator`.
-Suspend obsolete custom HelmReleases before changing a live Git ref, then retire
-them explicitly after data migration; pruning protection can leave them running.
+The fresh AKS installation provisions new Valkey PVCs and a new Data Protection
+key ring. For a live cluster, review older releases, Flux inventory and pruning
+before changing the Git ref.
 Transfer any existing Helm-owned RabbitmqCluster to direct Flux management only
 after reviewing ownership and release cleanup.
 
@@ -160,7 +155,7 @@ but they do not replace backups or a reviewed teardown.
 
 ## Validation
 
-Dev runtime acceptance passed across two AKS test runs. The recorded checks
+Before the Valkey migration, dev runtime acceptance passed across two AKS test runs. The recorded checks
 covered HTTPS access to the application through ingress-nginx, authenticated
 PostgreSQL and Redis operations, RabbitMQ publish/consume, data retention after
 pod recreation, and repeat Flux reconciliation.
@@ -179,4 +174,4 @@ reconciliations or Helm charts. Check namespace ownership, dependencies,
 credential references and actual readiness conditions.
 
 Use the [AKS operations guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/aks-platform.md#validation)
-to repeat runtime checks, including Redis failover and client reconnection.
+to repeat runtime checks, including Valkey failover and client reconnection.

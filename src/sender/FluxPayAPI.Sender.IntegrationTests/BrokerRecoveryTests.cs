@@ -42,7 +42,7 @@ public class BrokerRecoveryTests
             {
                 rabbitUser = "probe";
                 rabbitPassword = "probe-password";
-                rabbit = new RabbitMqBuilder("rabbitmq:4-management").WithUsername(rabbitUser).WithPassword(rabbitPassword).Build();
+                rabbit = new RabbitMqBuilder("rabbitmq:4.4.1-management").WithUsername(rabbitUser).WithPassword(rabbitPassword).Build();
                 await rabbit.StartAsync();
                 rabbitHost = rabbit.Hostname;
                 rabbitPort = rabbit.GetMappedPublicPort(5672).ToString();

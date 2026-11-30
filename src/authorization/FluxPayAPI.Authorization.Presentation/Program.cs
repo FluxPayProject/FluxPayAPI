@@ -62,33 +62,31 @@ builder.Services.AddTicketStore();
 builder.Services.AddHostedServices();
 
 
-// redis configs start
+// In AKS, HAProxy routes this endpoint to the primary elected by Sentinel.
 
-var redisUrl = builder.Configuration[AppSettingsConstants.RedisUrl];
+var valkeyEndpoint = builder.Configuration[AppSettingsConstants.RedisUrl];
 
-if (string.IsNullOrEmpty(redisUrl))
+if (string.IsNullOrEmpty(valkeyEndpoint))
 {
     throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.RedisUrl}.");
 }
 
-var redisPassword = builder.Configuration[AppSettingsConstants.RedisPassword];
+var valkeyPassword = builder.Configuration[AppSettingsConstants.RedisPassword];
 
-if (string.IsNullOrEmpty(redisPassword))
+if (string.IsNullOrEmpty(valkeyPassword))
 {
     throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.RedisPassword}.");
 }
 
-var redis = await ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
+using var valkey = await ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
 {
-    EndPoints = { redisUrl },
-    Password = redisPassword,
+    EndPoints = { valkeyEndpoint },
+    Password = valkeyPassword,
     AbortOnConnectFail = false
 });
 
 builder.Services.AddDataProtection()
-    .PersistKeysToStackExchangeRedis(redis, "DataProtection-Keys");
-
-// redis configs end
+    .PersistKeysToStackExchangeRedis(valkey, "DataProtection-Keys");
 
 var app = builder.Build();
 

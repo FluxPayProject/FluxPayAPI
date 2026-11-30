@@ -12,9 +12,9 @@ names or ports change, update the proxy addresses and `GrpcChannelAddresses`
 under `env` in the GitOps repository's `values-authorization.yaml`. `frontend.baseUrl` defaults
 to the current origin (`/`).
 
-Supply the PostgreSQL connection string for Authorization, the Redis password
-and the Entra client secret through `secretEnv`. Set the Redis endpoint with
-`env.RedisUrl`.
+Supply the PostgreSQL connection string for Authorization, the Valkey password
+and the Entra client secret through `secretEnv`. Set `env.RedisUrl` to the
+Valkey write endpoint. In AKS it points to the chart's HAProxy service.
 Public Entra settings can override the application configuration using
 `env.AzureAd__TenantId`, `env.AzureAd__ClientId` and other `AzureAd__*` keys.
 

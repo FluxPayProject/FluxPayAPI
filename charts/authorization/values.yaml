@@ -69,8 +69,8 @@ secretEnv:
     name: azure-ad-auth
     key: FLUXPAY_AD_CLIENT_SECRET
   RedisPassword:
-    name: connection-creds
-    key: RedisPassword
+    name: valkey-auth
+    key: password
 
 frontend:
   baseUrl: /

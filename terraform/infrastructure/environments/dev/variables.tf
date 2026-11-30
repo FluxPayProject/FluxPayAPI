@@ -25,7 +25,7 @@ variable "cluster_name" {
 variable "kubernetes_version" {
   type        = string
   description = "Kubernetes version used by AKS."
-  default     = "1.35.1"
+  default     = "1.35"
 }
 
 variable "default_node_pool_vm_size" {
