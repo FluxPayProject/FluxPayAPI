@@ -33,10 +33,6 @@ parameters:
     type: string
     default: ''
 
-  - name: testBuildPath
-    displayName: 'Project or solution filter containing the test projects'
-    type: string
-
   - name: gitVersionVersion
     displayName: 'GitVersion version'
     default: '7.0.x'
@@ -139,19 +135,6 @@ jobs:
                 --verbosity minimal
                 -p:Version=$(version_step.SemVer)
 
-      - ${{ if or(eq(parameters.shouldRunUnitTests, true), eq(parameters.shouldRunIntegrationTests, true)) }}:
-          - task: DotNetCoreCLI@2
-            displayName: 'Build test projects'
-            ${{ if eq(parameters.sonarCloudEnabled, true) }}:
-              condition: and(succeeded(), ne(variables['Build.SourceBranch'], 'refs/heads/develop'))
-            inputs:
-              command: 'build'
-              projects: '${{ parameters.testBuildPath }}'
-              arguments: >-
-                --configuration ${{ parameters.buildConfiguration }}
-                --verbosity minimal
-                -p:Version=$(version_step.SemVer)
-
       - ${{ if eq(parameters.shouldRunUnitTests, true) }}:
           - task: DotNetCoreCLI@2
             displayName: 'Run unit tests'
@@ -161,7 +144,7 @@ jobs:
               arguments: >-
                 --configuration ${{ parameters.buildConfiguration }}
                 --verbosity minimal
-                --no-build
+                -p:Version=$(version_step.SemVer)
                 --collect "Code Coverage"
 
       - ${{ if eq(parameters.shouldRunIntegrationTests, true) }}:
@@ -173,7 +156,7 @@ jobs:
               arguments: >-
                 --configuration ${{ parameters.buildConfiguration }}
                 --verbosity minimal
-                --no-build
+                -p:Version=$(version_step.SemVer)
                 --collect "Code Coverage"
 
       - ${{ if and(eq(parameters.sonarCloudEnabled, true), ne(parameters.sonarCoverageProjects, '')) }}:

@@ -34,7 +34,7 @@ public class BrokerRecoveryTests
         {
             if (string.IsNullOrWhiteSpace(dbConnection))
             {
-                postgres = new PostgreSqlBuilder("postgres:18.7-alpine").Build();
+                postgres = new PostgreSqlBuilder("postgres:16").Build();
                 await postgres.StartAsync();
                 dbConnection = postgres.GetConnectionString();
             }

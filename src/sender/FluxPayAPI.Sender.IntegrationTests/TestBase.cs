@@ -10,7 +10,7 @@ public class TestBase(TestFixture fixture) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Fixture.EnsureDatabaseInitializedAsync();
+        await Fixture.DatabaseContextFixture.Database.MigrateAsync();
 
         const string sql = "TRUNCATE TABLE \"ContactCreatedEvents\" CASCADE;" +
                            "TRUNCATE TABLE \"ContactDeletedEvents\" CASCADE;" +

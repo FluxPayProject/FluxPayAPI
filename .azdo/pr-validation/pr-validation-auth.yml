@@ -67,7 +67,6 @@ stages:
         # Auth currently has no unit test cases.
         shouldRunUnitTests: false
         shouldRunIntegrationTests: true
-        testBuildPath: '$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj'
         integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj'
         sonarCloudEnabled: false
         sonarCloudServiceConnection: 'SonarCloud_Service_Connection'

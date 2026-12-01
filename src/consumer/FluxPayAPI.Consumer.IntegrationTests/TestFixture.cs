@@ -5,95 +5,90 @@ using FluxPayAPI.Consumer.IntegrationTests.Configuration;
 using FluxPayAPI.Consumer.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
 
 namespace FluxPayAPI.Consumer.IntegrationTests;
 
-public class TestFixture(PostgreSqlFixture postgres) : IAsyncDisposable
+public class TestFixture
 {
-    internal DatabaseContext DatabaseContextFixture { get; private set; }
-    internal AddCreditCardCommandHandler AddCreditCardCommandHandler { get; private set; }
-    internal ChangeCreditCardCommandHandler ChangeCreditCardCommandHandler { get; private set; }
-    internal CreateContactCommandHandler CreateContactCommandHandler { get; private set; }
-    internal CreateTransactionCardToUserCommandHandler CreateTransactionCardToUserCommandHandler { get; private set; }
-    internal CreateTransactionUserToUserCommandHandler CreateTransactionUserToUserCommandHandler { get; private set; }
-    internal CreateUserCommandHandler CreateUserCommandHandler { get; private set; }
-    internal DeleteContactCommandHandler DeleteContactCommandHandler { get; private set; }
-    internal DeleteCreditCardCommandHandler DeleteCreditCardCommandHandler { get; private set; }
-    internal NotSuspendUserCommandHandler NotSuspendUserCommandHandler { get; private set; }
-    internal OpenSupportTicketCommandHandler OpenSupportTicketCommandHandler { get; private set; }
-    internal ResolveSupportTicketCommandHandler ResolveSupportTicketCommandHandler { get; private set; }
-    internal RollBackTransactionCommandHandler RollBackTransactionCommandHandler { get; private set; }
-    internal SuspendUserCommandHandler SuspendUserCommandHandler { get; private set; }
-    internal UpdateUserRoleCommandHandler UpdateUserRoleCommandHandler { get; private set; }
+    internal readonly DatabaseContext DatabaseContextFixture;
+    internal readonly AddCreditCardCommandHandler AddCreditCardCommandHandler;
+    internal readonly ChangeCreditCardCommandHandler ChangeCreditCardCommandHandler;
+    internal readonly CreateContactCommandHandler CreateContactCommandHandler;
+    internal readonly CreateTransactionCardToUserCommandHandler CreateTransactionCardToUserCommandHandler;
+    internal readonly CreateTransactionUserToUserCommandHandler CreateTransactionUserToUserCommandHandler;
+    internal readonly CreateUserCommandHandler CreateUserCommandHandler;
+    internal readonly DeleteContactCommandHandler DeleteContactCommandHandler;
+    internal readonly DeleteCreditCardCommandHandler DeleteCreditCardCommandHandler;
+    internal readonly NotSuspendUserCommandHandler NotSuspendUserCommandHandler;
+    internal readonly OpenSupportTicketCommandHandler OpenSupportTicketCommandHandler;
+    internal readonly ResolveSupportTicketCommandHandler ResolveSupportTicketCommandHandler;
+    internal readonly RollBackTransactionCommandHandler RollBackTransactionCommandHandler;
+    internal readonly SuspendUserCommandHandler SuspendUserCommandHandler;
+    internal readonly UpdateUserRoleCommandHandler UpdateUserRoleCommandHandler;
 
-    internal GetContactsBySearchQueryHandler GetContactsBySearchQueryHandler { get; private set; }
-    internal GetContactsQueryHandler GetContactsQueryHandler { get; private set; }
-    internal GetCreditCardsQueryHandler GetCreditCardsQueryHandler { get; private set; }
-    internal GetProfileByIdQueryHandler GetProfileByIdQueryHandler { get; private set; }
-    internal GetProfileQueryHandler GetProfileQueryHandler { get; private set; }
-    internal GetSupportTicketsQueryHandler GetSupportTicketsQueryHandler { get; private set; }
-    internal GetTicketsQueryHandler GetTicketsQueryHandler { get; private set; }
-    internal GetTransactionsQueryHandler GetTransactionsQueryHandler { get; private set; }
-    internal GetTransactionsBySearchQueryHandler GetTransactionsBySearchQueryHandler { get; private set; }
-    internal GetTransactionsByUserIdQueryHandler GetTransactionsByUserIdQueryHandler { get; private set; }
-    internal GetUsersBySearchQueryHandler GetUsersBySearchQueryHandler { get; private set; }
-    internal GetUsersQueryHandler GetUsersQueryHandler { get; private set; }
+    internal readonly GetContactsBySearchQueryHandler GetContactsBySearchQueryHandler;
+    internal readonly GetContactsQueryHandler GetContactsQueryHandler;
+    internal readonly GetCreditCardsQueryHandler GetCreditCardsQueryHandler;
+    internal readonly GetProfileByIdQueryHandler GetProfileByIdQueryHandler;
+    internal readonly GetProfileQueryHandler GetProfileQueryHandler;
+    internal readonly GetSupportTicketsQueryHandler GetSupportTicketsQueryHandler;
+    internal readonly GetTicketsQueryHandler GetTicketsQueryHandler;
+    internal readonly GetTransactionsQueryHandler GetTransactionsQueryHandler;
+    internal readonly GetTransactionsBySearchQueryHandler GetTransactionsBySearchQueryHandler;
+    internal readonly GetTransactionsByUserIdQueryHandler GetTransactionsByUserIdQueryHandler;
+    internal readonly GetUsersBySearchQueryHandler GetUsersBySearchQueryHandler;
+    internal readonly GetUsersQueryHandler GetUsersQueryHandler;
 
-    private ServiceProvider _serviceProvider;
-    private Task _databaseInitialization;
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:latest")
+        .Build();
 
-    internal Task EnsureDatabaseInitializedAsync() =>
-        _databaseInitialization ??= InitializeDatabaseAsync();
-
-    private async Task InitializeDatabaseAsync()
+    public TestFixture()
     {
+        _postgres.StartAsync().Wait();
+
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json")
             .Build();
 
-        var databaseConnectionString = await postgres.GetIsolatedConnectionStringAsync();
+        var databaseConnectionString = _postgres.GetConnectionString();
 
         var jsonConfigProvider = configuration.Providers.First(x => x.GetType() == typeof(JsonConfigurationProvider));
         jsonConfigProvider.Set(AppSettingsConstants.ShouldCreateSeeds, "false");
         jsonConfigProvider.Set(AppSettingsConstants.ShouldCreateSeedsForAdmin, "false");
 
-        _serviceProvider = ConsumerStartup.Initialize(databaseConnectionString, configuration);
+        var serviceProvider = ConsumerStartup.Initialize(databaseConnectionString, configuration);
 
-        DatabaseContextFixture = _serviceProvider.GetRequiredService<DatabaseContext>();
+        DatabaseContextFixture = serviceProvider.GetRequiredService<DatabaseContext>();
 
-        AddCreditCardCommandHandler = _serviceProvider.GetRequiredService<AddCreditCardCommandHandler>();
-        ChangeCreditCardCommandHandler = _serviceProvider.GetRequiredService<ChangeCreditCardCommandHandler>();
-        CreateContactCommandHandler = _serviceProvider.GetRequiredService<CreateContactCommandHandler>();
-        CreateTransactionCardToUserCommandHandler = _serviceProvider.GetRequiredService<CreateTransactionCardToUserCommandHandler>();
-        CreateTransactionUserToUserCommandHandler = _serviceProvider.GetRequiredService<CreateTransactionUserToUserCommandHandler>();
-        CreateUserCommandHandler = _serviceProvider.GetRequiredService<CreateUserCommandHandler>();
-        DeleteContactCommandHandler = _serviceProvider.GetRequiredService<DeleteContactCommandHandler>();
-        DeleteCreditCardCommandHandler = _serviceProvider.GetRequiredService<DeleteCreditCardCommandHandler>();
-        NotSuspendUserCommandHandler = _serviceProvider.GetRequiredService<NotSuspendUserCommandHandler>();
-        OpenSupportTicketCommandHandler = _serviceProvider.GetRequiredService<OpenSupportTicketCommandHandler>();
-        ResolveSupportTicketCommandHandler = _serviceProvider.GetRequiredService<ResolveSupportTicketCommandHandler>();
-        RollBackTransactionCommandHandler = _serviceProvider.GetRequiredService<RollBackTransactionCommandHandler>();
-        SuspendUserCommandHandler = _serviceProvider.GetRequiredService<SuspendUserCommandHandler>();
-        UpdateUserRoleCommandHandler = _serviceProvider.GetRequiredService<UpdateUserRoleCommandHandler>();
+        AddCreditCardCommandHandler = serviceProvider.GetRequiredService<AddCreditCardCommandHandler>();
+        ChangeCreditCardCommandHandler = serviceProvider.GetRequiredService<ChangeCreditCardCommandHandler>();
+        CreateContactCommandHandler = serviceProvider.GetRequiredService<CreateContactCommandHandler>();
+        CreateTransactionCardToUserCommandHandler = serviceProvider.GetRequiredService<CreateTransactionCardToUserCommandHandler>();
+        CreateTransactionUserToUserCommandHandler = serviceProvider.GetRequiredService<CreateTransactionUserToUserCommandHandler>();
+        CreateUserCommandHandler = serviceProvider.GetRequiredService<CreateUserCommandHandler>();
+        DeleteContactCommandHandler = serviceProvider.GetRequiredService<DeleteContactCommandHandler>();
+        DeleteCreditCardCommandHandler = serviceProvider.GetRequiredService<DeleteCreditCardCommandHandler>();
+        NotSuspendUserCommandHandler = serviceProvider.GetRequiredService<NotSuspendUserCommandHandler>();
+        OpenSupportTicketCommandHandler = serviceProvider.GetRequiredService<OpenSupportTicketCommandHandler>();
+        ResolveSupportTicketCommandHandler = serviceProvider.GetRequiredService<ResolveSupportTicketCommandHandler>();
+        RollBackTransactionCommandHandler = serviceProvider.GetRequiredService<RollBackTransactionCommandHandler>();
+        SuspendUserCommandHandler = serviceProvider.GetRequiredService<SuspendUserCommandHandler>();
+        UpdateUserRoleCommandHandler = serviceProvider.GetRequiredService<UpdateUserRoleCommandHandler>();
 
-        GetContactsBySearchQueryHandler = _serviceProvider.GetRequiredService<GetContactsBySearchQueryHandler>();
-        GetContactsQueryHandler = _serviceProvider.GetRequiredService<GetContactsQueryHandler>();
-        GetCreditCardsQueryHandler = _serviceProvider.GetRequiredService<GetCreditCardsQueryHandler>();
-        GetProfileByIdQueryHandler = _serviceProvider.GetRequiredService<GetProfileByIdQueryHandler>();
-        GetProfileQueryHandler = _serviceProvider.GetRequiredService<GetProfileQueryHandler>();
-        GetSupportTicketsQueryHandler = _serviceProvider.GetRequiredService<GetSupportTicketsQueryHandler>();
-        GetTicketsQueryHandler = _serviceProvider.GetRequiredService<GetTicketsQueryHandler>();
-        GetTransactionsQueryHandler = _serviceProvider.GetRequiredService<GetTransactionsQueryHandler>();
-        GetTransactionsByUserIdQueryHandler = _serviceProvider.GetRequiredService<GetTransactionsByUserIdQueryHandler>();
-        GetTransactionsBySearchQueryHandler = _serviceProvider.GetRequiredService<GetTransactionsBySearchQueryHandler>();
-        GetUsersBySearchQueryHandler = _serviceProvider.GetRequiredService<GetUsersBySearchQueryHandler>();
-        GetUsersQueryHandler = _serviceProvider.GetRequiredService<GetUsersQueryHandler>();
-
-        await DatabaseContextFixture.Database.MigrateAsync();
+        GetContactsBySearchQueryHandler = serviceProvider.GetRequiredService<GetContactsBySearchQueryHandler>();
+        GetContactsQueryHandler = serviceProvider.GetRequiredService<GetContactsQueryHandler>();
+        GetCreditCardsQueryHandler = serviceProvider.GetRequiredService<GetCreditCardsQueryHandler>();
+        GetProfileByIdQueryHandler = serviceProvider.GetRequiredService<GetProfileByIdQueryHandler>();
+        GetProfileQueryHandler = serviceProvider.GetRequiredService<GetProfileQueryHandler>();
+        GetSupportTicketsQueryHandler = serviceProvider.GetRequiredService<GetSupportTicketsQueryHandler>();
+        GetTicketsQueryHandler = serviceProvider.GetRequiredService<GetTicketsQueryHandler>();
+        GetTransactionsQueryHandler = serviceProvider.GetRequiredService<GetTransactionsQueryHandler>();
+        GetTransactionsByUserIdQueryHandler = serviceProvider.GetRequiredService<GetTransactionsByUserIdQueryHandler>();
+        GetTransactionsBySearchQueryHandler = serviceProvider.GetRequiredService<GetTransactionsBySearchQueryHandler>();
+        GetUsersBySearchQueryHandler = serviceProvider.GetRequiredService<GetUsersBySearchQueryHandler>();
+        GetUsersQueryHandler = serviceProvider.GetRequiredService<GetUsersQueryHandler>();
     }
-
-    public ValueTask DisposeAsync() => _serviceProvider?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

@@ -12,17 +12,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FluxPayAPI.Consumer.IntegrationTests;
 
-public class SupportTicketNotificationTests(PostgreSqlFixture postgres)
+public class SupportTicketNotificationTests
 {
     [Fact]
     public async Task SendsCommittedTicketResultsAndNotifiesBothPaymentUsersAfterRestart()
     {
-        var connection = await postgres.GetIsolatedConnectionStringAsync();
-        var options = new DbContextOptionsBuilder<DatabaseContext>().UseNpgsql(connection).Options;
+        await using var postgres = new PostgreSqlBuilder("postgres:16").Build();
+        await postgres.StartAsync();
+        var options = new DbContextOptionsBuilder<DatabaseContext>().UseNpgsql(postgres.GetConnectionString()).Options;
         await using var db = new DatabaseContext(options);
         await db.Database.MigrateAsync();
 
@@ -71,7 +73,7 @@ public class SupportTicketNotificationTests(PostgreSqlFixture postgres)
         IHost BuildConsumerHost() => Host.CreateDefaultBuilder().ConfigureServices(services =>
         {
             services.AddSingleton(hub.Object);
-            services.AddDbContext<DatabaseContext>(o => o.UseNpgsql(connection));
+            services.AddDbContext<DatabaseContext>(o => o.UseNpgsql(postgres.GetConnectionString()));
             services.AddCommandHandlers();
             services.AddMassTransit(config =>
             {
