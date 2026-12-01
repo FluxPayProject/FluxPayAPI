@@ -241,7 +241,7 @@ export class TransactionsOutletComponent implements OnInit, OnDestroy {
   }
 
   //other
-  identifyTransactionDto(index: number, item: ITransactionDto){
+  identifyTransactionDto(_index: number, item: ITransactionDto){
     return item.id;
   }
 }

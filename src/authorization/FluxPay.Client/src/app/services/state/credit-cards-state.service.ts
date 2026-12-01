@@ -1,5 +1,5 @@
 import {Injectable} from "@angular/core";
-import {BehaviorSubject, first, firstValueFrom} from "rxjs";
+import {BehaviorSubject, firstValueFrom} from "rxjs";
 import {CreditCardApiService} from "../api/credit-card-api.service";
 import {IResult} from "../../types/interfaces/IResult";
 import {ICreditCardAddedEvent} from "../../types/interfaces/sender/ICreditCardAddedEvent";

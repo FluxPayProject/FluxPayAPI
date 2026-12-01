@@ -1,5 +1,4 @@
 import {Injectable} from "@angular/core";
-import ApiBaseService from "./api-base.service";
 import {HttpClient} from "@angular/common/http";
 import {ITransactionDto} from "../../types/interfaces/consumer/ITransactionDto";
 import {CreateTransactionUserToUserRequest} from "../../types/requests/CreateTransactionUserToUserRequest";
@@ -16,17 +15,16 @@ import {ConfigService} from "../common/config.service";
 @Injectable({
   providedIn: 'root'
 })
-export class TransactionsApiService extends ApiBaseService {
+export class TransactionsApiService {
   private readonly consumerTransactionsRoute = "consumer/transactions";
   private readonly senderTransactionsRoute = "sender/transactions";
   private readonly baseUrl: string;
 
   constructor(
       private httpClient: HttpClient,
-      private _configService: ConfigService
+      configService: ConfigService
   ) {
-    super()
-    this.baseUrl = _configService.getServerUrl();
+    this.baseUrl = configService.getServerUrl();
   }
 
   // requests

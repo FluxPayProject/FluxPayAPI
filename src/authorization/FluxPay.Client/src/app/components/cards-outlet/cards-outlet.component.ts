@@ -155,7 +155,7 @@ export class CardsOutletComponent implements OnInit {
   }
 
   //other
-  identifyCardDto(index: number, item: ICreditCardDto){
+  identifyCardDto(_index: number, item: ICreditCardDto){
     return item.id;
   }
 }

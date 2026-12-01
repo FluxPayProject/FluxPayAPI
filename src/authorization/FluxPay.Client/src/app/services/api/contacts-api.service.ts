@@ -1,5 +1,4 @@
 import {Injectable} from "@angular/core";
-import ApiBaseService from "./api-base.service";
 import {HttpClient, HttpHeaders} from "@angular/common/http";
 import {IContactDto} from "../../types/interfaces/consumer/IContactDto";
 import {Observable} from "rxjs";
@@ -13,17 +12,16 @@ import {ConfigService} from "../common/config.service";
 @Injectable({
   providedIn: 'root'
 })
-export class ContactsApiService extends ApiBaseService {
+export class ContactsApiService {
   private readonly consumerContactsRoute = "consumer/contacts";
   private readonly senderContactsRoute = "sender/contacts";
   private readonly baseUrl: string;
 
   constructor(
       private httpClient: HttpClient,
-      private _configService: ConfigService
+      configService: ConfigService
   ) {
-    super()
-    this.baseUrl = _configService.getServerUrl();
+    this.baseUrl = configService.getServerUrl();
   }
 
   // requests

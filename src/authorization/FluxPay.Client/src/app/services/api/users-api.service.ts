@@ -1,32 +1,27 @@
 import {Injectable} from "@angular/core";
-import ApiBaseService from "./api-base.service";
-import {HttpClient, HttpHeaders} from "@angular/common/http";
+import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {IUserDto} from "../../types/interfaces/consumer/IUserDto";
 import {IUserSuspendedEvent} from "../../types/interfaces/sender/IUserSuspendedEvent";
 import {SuspendUserCommand} from "../../types/requests/SuspendUserCommand";
 import {NotSuspendUserCommand} from "../../types/requests/NotSuspendUserCommand";
 import {IUserNotSuspendedEvent} from "../../types/interfaces/sender/IUserNotSuspendedEvent";
-import {UserRole} from "../../types/enums/UserRole";
-import {IUpdateUserRoleEvent} from "../../types/interfaces/sender/IUpdateUserRoleEvent";
-import {UpdateUserRoleRequest} from "../../types/requests/UpdateUserRoleRequest";
 import {IResult} from "../../types/interfaces/IResult";
 import {ConfigService} from "../common/config.service";
 
 @Injectable({
   providedIn: 'root'
 })
-export class UsersApiService extends ApiBaseService {
+export class UsersApiService {
   private readonly consumerUsersRoute = "consumer/users";
   private readonly senderUsersRoute = "sender/users";
   private readonly baseUrl: string;
 
   constructor(
       private httpClient: HttpClient,
-      private _configService: ConfigService
+      configService: ConfigService
   ) {
-    super()
-    this.baseUrl = _configService.getServerUrl();
+    this.baseUrl = configService.getServerUrl();
   }
 
   // requests
@@ -72,19 +67,6 @@ export class UsersApiService extends ApiBaseService {
     return this.httpClient.delete<IResult<IUserNotSuspendedEvent>>(
       this.baseUrl + this.senderUsersRoute + "/suspend",
       options
-    );
-  }
-
-  // PUT sender/users/role
-  public updateUserRole(userId: string, userRole: UserRole) : Observable<IResult<IUpdateUserRoleEvent>> {
-    let command : UpdateUserRoleRequest = {
-      userId: userId,
-      userRole: userRole
-    };
-
-    return this.httpClient.put<IResult<IUpdateUserRoleEvent>>(
-      this.baseUrl + this.senderUsersRoute,
-      command, { withCredentials: true }
     );
   }
 }

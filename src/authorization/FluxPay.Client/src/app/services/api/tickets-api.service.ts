@@ -1,5 +1,4 @@
 import {Injectable} from "@angular/core";
-import ApiBaseService from "./api-base.service";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ISupportTicketDto} from "../../types/interfaces/consumer/ISupportTicketDto";
@@ -14,17 +13,16 @@ import {ConfigService} from "../common/config.service";
 @Injectable({
   providedIn: 'root'
 })
-export class TicketsApiService extends ApiBaseService {
+export class TicketsApiService {
   private readonly consumerTicketsRoute = "consumer/tickets";
   private readonly senderTicketsRoute = "sender/tickets";
   private readonly baseUrl: string;
 
   constructor(
       private httpClient: HttpClient,
-      private _configService: ConfigService
+      configService: ConfigService
   ) {
-    super()
-    this.baseUrl = _configService.getServerUrl();
+    this.baseUrl = configService.getServerUrl();
   }
 
   // requests
