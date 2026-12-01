@@ -15,7 +15,7 @@ public class ResolveSupportTicketCommandHandlerTest(TestFixture fixture) : TestB
         var result = await Fixture.ResolveSupportTicketCommandHandler.HandleAsync(command);
 
         var supportTicketResolvedEvent =
-            await Fixture.DatabaseContextFixture.SupportTicketResolvedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.SupportTicketResolvedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         supportTicketResolvedEvent.Should().NotBeNull();
     }

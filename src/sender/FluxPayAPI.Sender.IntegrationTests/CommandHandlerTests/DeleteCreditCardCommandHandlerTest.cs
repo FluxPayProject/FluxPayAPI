@@ -15,7 +15,7 @@ public class DeleteCreditCardCommandHandlerTest(TestFixture fixture) : TestBase(
         var result = await Fixture.DeleteCreditCardCommandHandler.HandleAsync(command);
 
         var creditCardDeletedEvent =
-            await Fixture.DatabaseContextFixture.CreditCardDeletedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.CreditCardDeletedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         creditCardDeletedEvent.Should().NotBeNull();
     }

@@ -1,3 +1,4 @@
+using FluxPayAPI.TestSupport;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -11,13 +12,12 @@ using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Xunit;
 
 namespace FluxPayAPI.Sender.IntegrationTests;
 
-public class BrokerRecoveryTests
+public class BrokerRecoveryTests(PostgreSqlFixture fixture)
 {
     [Fact]
     public async Task QueuedEventIsDeliveredAfterBrokerConnectionReturns()
@@ -28,22 +28,17 @@ public class BrokerRecoveryTests
         var rabbitUser = Environment.GetEnvironmentVariable("FLUXPAY_TEST_RABBIT_USER");
         var rabbitPassword = Environment.GetEnvironmentVariable("FLUXPAY_TEST_RABBIT_PASSWORD");
         var rabbitVhost = Environment.GetEnvironmentVariable("FLUXPAY_TEST_RABBIT_VHOST") ?? "/";
-        PostgreSqlContainer postgres = null;
         RabbitMqContainer rabbit = null;
         try
         {
             if (string.IsNullOrWhiteSpace(dbConnection))
-            {
-                postgres = new PostgreSqlBuilder("postgres:16").Build();
-                await postgres.StartAsync();
-                dbConnection = postgres.GetConnectionString();
-            }
+                dbConnection = await fixture.GetIsolatedConnectionStringAsync();
             if (string.IsNullOrWhiteSpace(rabbitHost))
             {
                 rabbitUser = "probe";
                 rabbitPassword = "probe-password";
                 rabbit = new RabbitMqBuilder("rabbitmq:4.4.1-management").WithUsername(rabbitUser).WithPassword(rabbitPassword).Build();
-                await rabbit.StartAsync();
+                await rabbit.StartAsync(TestContext.Current.CancellationToken);
                 rabbitHost = rabbit.Hostname;
                 rabbitPort = rabbit.GetMappedPublicPort(5672).ToString();
             }
@@ -78,8 +73,8 @@ public class BrokerRecoveryTests
             }).Build();
 
             await using (var scope = host.Services.CreateAsyncScope())
-                await scope.ServiceProvider.GetRequiredService<DatabaseContext>().Database.MigrateAsync();
-            await host.StartAsync();
+                await scope.ServiceProvider.GetRequiredService<DatabaseContext>().Database.MigrateAsync(TestContext.Current.CancellationToken);
+            await host.StartAsync(TestContext.Current.CancellationToken);
             proxy.Disconnect();
             var userId = Guid.NewGuid().ToString();
             await using (var scope = host.Services.CreateAsyncScope())
@@ -88,18 +83,17 @@ public class BrokerRecoveryTests
                 var result = await scope.ServiceProvider.GetRequiredService<CreateUserCommandHandler>().HandleAsync(
                     new CreateUserCommand(userId, "test@example.com", UserRole.User, UserStatus.Active));
                 result.IsSuccess.Should().BeTrue();
-                (await db.UserCreatedEvents.CountAsync(x => x.UserId == userId)).Should().Be(1);
-                (await db.Set<OutboxMessage>().CountAsync()).Should().Be(1);
+                (await db.UserCreatedEvents.CountAsync(x => x.UserId == userId, TestContext.Current.CancellationToken)).Should().Be(1);
+                (await db.Set<OutboxMessage>().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
                 delivered.Task.IsCompleted.Should().BeFalse();
             }
             proxy.Reconnect();
-            (await delivered.Task.WaitAsync(TimeSpan.FromSeconds(60))).UserId.Should().Be(userId);
-            await host.StopAsync();
+            (await delivered.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken)).UserId.Should().Be(userId);
+            await host.StopAsync(TestContext.Current.CancellationToken);
         }
         finally
         {
             if (rabbit != null) await rabbit.DisposeAsync();
-            if (postgres != null) await postgres.DisposeAsync();
         }
     }
 

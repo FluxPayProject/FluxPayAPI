@@ -19,7 +19,7 @@ public class TopUpAccountBalanceCommandHandlerTest(TestFixture fixture) : TestBa
 
         var transactionCreatedEvent =
             await Fixture.DatabaseContextFixture.TransactionCardToUserCreatedEvents.FirstOrDefaultAsync(x =>
-                x.Id == result.Response.Id);
+                x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         transactionCreatedEvent.Should().NotBeNull();
     }

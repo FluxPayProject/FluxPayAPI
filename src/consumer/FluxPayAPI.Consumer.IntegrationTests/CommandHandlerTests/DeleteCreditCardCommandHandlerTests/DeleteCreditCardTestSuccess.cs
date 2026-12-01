@@ -15,13 +15,13 @@ public class DeleteCreditCardTestSuccess(TestFixture fixture) : TestBase(fixture
         var addCreditCardCommand = AddCreditCardCommandHelper.CreateCreditCardCommand(dima.Response.Id);
         var addCreditCardResult = await Fixture.AddCreditCardCommandHandler.HandleAsync(addCreditCardCommand);
         var isCardExisting = await Fixture.DatabaseContextFixture.CreditCardEntities
-            .AnyAsync(x => x.Id == addCreditCardResult.Response.Id);
+            .AnyAsync(x => x.Id == addCreditCardResult.Response.Id, TestContext.Current.CancellationToken);
 
         var deleteCreditCard = new DeleteCreditCardCommand(dima.Response.Id, addCreditCardResult.Response.Id);
         await Fixture.DeleteCreditCardCommandHandler.HandleAsync(deleteCreditCard);
 
         var isCardExistingAfterDeleting = await Fixture.DatabaseContextFixture.CreditCardEntities
-            .AnyAsync(x => x.Id == addCreditCardResult.Response.Id);
+            .AnyAsync(x => x.Id == addCreditCardResult.Response.Id, TestContext.Current.CancellationToken);
         isCardExisting.Should().BeTrue();
         isCardExistingAfterDeleting.Should().BeFalse();
     }

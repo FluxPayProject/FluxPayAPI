@@ -22,7 +22,7 @@ public class AttachCreditCardToAccountCommandHandlerTest(TestFixture fixture) : 
         var result = await Fixture.AttachCreditCardToAccountCommandHandler.HandleAsync(command);
 
         var creditCardAttachedEvent =
-            await Fixture.DatabaseContextFixture.CreditCardAddedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.CreditCardAddedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         creditCardAttachedEvent.Should().NotBeNull();
     }

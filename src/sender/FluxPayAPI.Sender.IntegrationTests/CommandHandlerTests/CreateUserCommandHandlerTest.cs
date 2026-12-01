@@ -16,7 +16,7 @@ public class CreateUserCommandHandlerTest(TestFixture fixture) : TestBase(fixtur
         var result = await Fixture.CreateUserCommandHandler.HandleAsync(command);
 
         var userCreatedEvent =
-            await Fixture.DatabaseContextFixture.UserCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.UserCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         userCreatedEvent.Should().NotBeNull();
     }

@@ -20,7 +20,7 @@ public class TransferRoundTripTests
         var alice = new UserEntity("alice", "alice@example.com", aliceWallet.Id, UserRole.User, UserStatus.Active);
         var bob = new UserEntity("bob", "bob@example.com", bobWallet.Id, UserRole.User, UserStatus.Active);
         db.AddRange(aliceWallet, bobWallet, alice, bob);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = new CreateTransactionUserToUserCommandHandler(db);
 
         var forward = await handler.HandleAsync(new CreateTransactionUserToUserCommand(alice.Id, bob.Id, 4, DateTime.UtcNow));
@@ -31,7 +31,7 @@ public class TransferRoundTripTests
         reverse.IsSuccess.Should().BeTrue();
         aliceWallet.Balance.Should().Be(8);
         bobWallet.Balance.Should().Be(5);
-        var records = await db.TransactionEntities.ToListAsync();
+        var records = await db.TransactionEntities.ToListAsync(TestContext.Current.CancellationToken);
         records.Should().ContainSingle(t => t.FromUserId == alice.Id && t.ToUserId == bob.Id && t.Amount == 4);
         records.Should().ContainSingle(t => t.FromUserId == bob.Id && t.ToUserId == alice.Id && t.Amount == 2);
     }

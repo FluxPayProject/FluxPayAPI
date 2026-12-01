@@ -18,13 +18,13 @@ public class NotSuspendUserTestSuccess(TestFixture fixture) : TestBase(fixture)
         await Fixture.SuspendUserCommandHandler.HandleAsync(suspendUserCommand);
         var aliceAfterSuspending = await Fixture.DatabaseContextFixture.UserEntities
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id, TestContext.Current.CancellationToken);
 
         var notSuspendUserCommand = new NotSuspendUserCommand(dima.Response.Id, alice.Response.Id);
         await Fixture.NotSuspendUserCommandHandler.HandleAsync(notSuspendUserCommand);
 
         var aliceAfterStopSuspending = await Fixture.DatabaseContextFixture.UserEntities
-            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id, TestContext.Current.CancellationToken);
         aliceAfterSuspending.UserStatus.Should().Be(UserStatus.Suspended);
         aliceAfterStopSuspending.UserStatus.Should().Be(UserStatus.Active);
     }

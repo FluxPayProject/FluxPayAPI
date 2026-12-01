@@ -19,7 +19,7 @@ public class OpenSupportTicketCommandHandlerTest(TestFixture fixture) : TestBase
         var result = await Fixture.OpenSupportTicketCommandHandler.HandleAsync(command);
 
         var supportTicketOpenedEvent =
-            await Fixture.DatabaseContextFixture.SupportTicketOpenedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.SupportTicketOpenedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         supportTicketOpenedEvent.Should().NotBeNull();
     }

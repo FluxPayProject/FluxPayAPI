@@ -32,9 +32,9 @@ public class CreateTransactionUserToUserTestSuccess(TestFixture fixture) : TestB
             await Fixture.CreateTransactionUserToUserCommandHandler.HandleAsync(createTransactionUserToUserCommand);
 
         var transaction = await Fixture.DatabaseContextFixture.TransactionEntities
-            .FirstOrDefaultAsync(x => x.Id == createTransactionUserToUserResult.Response.Id);
-        var dimaWallet = await Fixture.DatabaseContextFixture.WalletEntities.FirstOrDefaultAsync(x => x.Id == dima.Response.WalletId);
-        var aliceWallet = await Fixture.DatabaseContextFixture.WalletEntities.FirstOrDefaultAsync(x => x.Id == alice.Response.WalletId);
+            .FirstOrDefaultAsync(x => x.Id == createTransactionUserToUserResult.Response.Id, TestContext.Current.CancellationToken);
+        var dimaWallet = await Fixture.DatabaseContextFixture.WalletEntities.FirstOrDefaultAsync(x => x.Id == dima.Response.WalletId, TestContext.Current.CancellationToken);
+        var aliceWallet = await Fixture.DatabaseContextFixture.WalletEntities.FirstOrDefaultAsync(x => x.Id == alice.Response.WalletId, TestContext.Current.CancellationToken);
         transaction.FromUserId.Should().Be(createTransactionUserToUserCommand.RequesterId);
         transaction.ToUserId.Should().Be(createTransactionUserToUserCommand.ToUserId);
         transaction.Amount.Should().Be(createTransactionUserToUserCommand.Amount);

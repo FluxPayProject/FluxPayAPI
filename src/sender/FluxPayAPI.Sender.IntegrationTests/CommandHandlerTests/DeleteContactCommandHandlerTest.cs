@@ -15,7 +15,7 @@ public class DeleteContactCommandHandlerTest(TestFixture fixture) : TestBase(fix
         var result = await Fixture.DeleteContactCommandHandler.HandleAsync(command);
 
         var contactDeletedEvent =
-            await Fixture.DatabaseContextFixture.ContactDeletedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.ContactDeletedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         contactDeletedEvent.Should().NotBeNull();
     }

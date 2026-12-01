@@ -27,7 +27,7 @@ public class ChangeCreditCardTestSuccess(TestFixture fixture) : TestBase(fixture
         await Fixture.ChangeCreditCardCommandHandler.HandleAsync(changeCreditCardCommand);
 
         var creditCard = await Fixture.DatabaseContextFixture.CreditCardEntities
-            .FirstOrDefaultAsync(x => x.Id == addCreditCardResult.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == addCreditCardResult.Response.Id, TestContext.Current.CancellationToken);
         creditCard.UserId.Should().Be(dima.Response.Id);
         creditCard.HolderName.Should().Be(changeCreditCardCommand.HolderName);
         creditCard.CardNumber.Should().Be(changeCreditCardCommand.CardNumber);

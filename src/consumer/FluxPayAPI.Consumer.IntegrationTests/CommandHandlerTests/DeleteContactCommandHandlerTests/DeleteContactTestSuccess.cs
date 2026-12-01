@@ -16,13 +16,13 @@ public class DeleteContactTestSuccess(TestFixture fixture) : TestBase(fixture)
         var createContactForDimaCommand = new CreateContactCommand(dima.Response.Id, alice.Response.Id);
         await Fixture.CreateContactCommandHandler.HandleAsync(createContactForDimaCommand);
         var isContactExisting = await Fixture.DatabaseContextFixture.ContactEntities
-            .AnyAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id);
+            .AnyAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id, TestContext.Current.CancellationToken);
 
         var deleteContactCommand = new DeleteContactCommand(dima.Response.Id, alice.Response.Id);
         await Fixture.DeleteContactCommandHandler.HandleAsync(deleteContactCommand);
 
         var isContactExistingAfterDeleting = await Fixture.DatabaseContextFixture.ContactEntities
-            .AnyAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id);
+            .AnyAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id, TestContext.Current.CancellationToken);
         isContactExisting.Should().BeTrue();
         isContactExistingAfterDeleting.Should().BeFalse();
     }

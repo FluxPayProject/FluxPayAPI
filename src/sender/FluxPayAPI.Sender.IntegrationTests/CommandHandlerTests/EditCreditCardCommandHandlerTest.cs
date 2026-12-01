@@ -23,7 +23,7 @@ public class EditCreditCardCommandHandlerTest(TestFixture fixture) : TestBase(fi
         var result = await Fixture.EditCreditCardCommandHandler.HandleAsync(command);
 
         var creditCardChangedEvent =
-            await Fixture.DatabaseContextFixture.CreditCardChangedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.CreditCardChangedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         creditCardChangedEvent.Should().NotBeNull();
     }

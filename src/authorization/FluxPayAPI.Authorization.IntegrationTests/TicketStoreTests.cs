@@ -27,7 +27,7 @@ public class TicketStoreTests
         Assert.Null(await fixture.Store.RetrieveAsync(id.ToString()));
         Assert.False(fixture.Cache.TryGetValue(id.ToString(), out _));
         using var scope = fixture.Services.CreateScope();
-        Assert.Null(await scope.ServiceProvider.GetRequiredService<DatabaseContext>().UserSessions.FindAsync(id));
+        Assert.Null(await scope.ServiceProvider.GetRequiredService<DatabaseContext>().UserSessions.FindAsync([id], TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class TicketStoreTests
 
         Assert.False(fixture.Cache.TryGetValue(id.ToString(), out _));
         using var scope = fixture.Services.CreateScope();
-        Assert.Null(await scope.ServiceProvider.GetRequiredService<DatabaseContext>().UserSessions.FindAsync(id));
+        Assert.Null(await scope.ServiceProvider.GetRequiredService<DatabaseContext>().UserSessions.FindAsync([id], TestContext.Current.CancellationToken));
     }
 
     [Fact]

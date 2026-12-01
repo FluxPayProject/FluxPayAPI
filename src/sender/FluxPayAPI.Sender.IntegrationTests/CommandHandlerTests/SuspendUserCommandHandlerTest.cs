@@ -15,7 +15,7 @@ public class SuspendUserCommandHandlerTest(TestFixture fixture) : TestBase(fixtu
         var result = await Fixture.SuspendUserCommandHandler.HandleAsync(command);
 
         var userSuspendedEvent =
-            await Fixture.DatabaseContextFixture.UserSuspendedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.UserSuspendedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         userSuspendedEvent.Should().NotBeNull();
     }

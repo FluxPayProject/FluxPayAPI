@@ -38,7 +38,7 @@ public class OpenSupportTicketTestSuccess(TestFixture fixture) : TestBase(fixtur
         var openSupportTicketResult = await Fixture.OpenSupportTicketCommandHandler.HandleAsync(openSupportTicketCommand);
 
         var isSupportTicketExists = await Fixture.DatabaseContextFixture.SupportTicketEntities
-            .AnyAsync(x => x.Id == openSupportTicketResult.Response.Id);
+            .AnyAsync(x => x.Id == openSupportTicketResult.Response.Id, TestContext.Current.CancellationToken);
         isSupportTicketExists.Should().BeTrue();
     }
 }

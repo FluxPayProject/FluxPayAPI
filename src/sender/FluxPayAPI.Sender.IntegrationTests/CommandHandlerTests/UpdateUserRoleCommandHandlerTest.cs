@@ -16,7 +16,7 @@ public class UpdateUserRoleCommandHandlerTest(TestFixture fixture) : TestBase(fi
         var result = await Fixture.UpdateUserRoleCommandHandler.HandleAsync(command);
 
         var userRoleUpdatedEvent =
-            await Fixture.DatabaseContextFixture.UserRoleUpdatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.UserRoleUpdatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         userRoleUpdatedEvent.Should().NotBeNull();
     }

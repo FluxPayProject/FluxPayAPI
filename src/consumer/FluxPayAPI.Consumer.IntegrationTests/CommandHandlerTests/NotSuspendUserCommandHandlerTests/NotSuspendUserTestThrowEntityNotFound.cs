@@ -18,7 +18,7 @@ public class NotSuspendUserTestThrowEntityNotFound(TestFixture fixture) : TestBa
         var suspendUserCommand = new SuspendUserCommand(dima.Response.Id, alice.Response.Id);
         await Fixture.SuspendUserCommandHandler.HandleAsync(suspendUserCommand);
         var aliceAfterSuspending = await Fixture.DatabaseContextFixture.UserEntities
-            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id, TestContext.Current.CancellationToken);
 
         var notSuspendUserCommand = new NotSuspendUserCommand(Guid.NewGuid().ToString(), alice.Response.Id);
         var notSuspendUserResult = await Fixture.NotSuspendUserCommandHandler.HandleAsync(notSuspendUserCommand);

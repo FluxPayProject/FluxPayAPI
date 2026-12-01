@@ -18,7 +18,7 @@ public class CreateTransactionUserToUserCommandHandlerTest(TestFixture fixture) 
         var result = await Fixture.CreateTransactionUserToUserCommandHandler.HandleAsync(command);
 
         var transactionCreatedEvent =
-            await Fixture.DatabaseContextFixture.TransactionUserToUserCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.TransactionUserToUserCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         transactionCreatedEvent.Should().NotBeNull();
     }

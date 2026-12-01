@@ -13,7 +13,7 @@ public class CreateUserTestSuccess(TestFixture fixture) : TestBase(fixture)
         var createUserCommand = CreateUserCommandHelper.CreateUserDimaCommand();
         await Fixture.CreateUserCommandHandler.HandleAsync(createUserCommand);
 
-        var user = await Fixture.DatabaseContextFixture.UserEntities.FirstOrDefaultAsync(x => x.Id == createUserCommand.UserId);
+        var user = await Fixture.DatabaseContextFixture.UserEntities.FirstOrDefaultAsync(x => x.Id == createUserCommand.UserId, TestContext.Current.CancellationToken);
         user.Id.Should().Be(createUserCommand.UserId);
         user.Email.Should().Be(createUserCommand.Email);
         user.UserRole.Should().Be(createUserCommand.UserRole);

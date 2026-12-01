@@ -38,7 +38,7 @@ public class RollBackTransactionTestSuccess(TestFixture fixture) : TestBase(fixt
         await Fixture.RollBackTransactionCommandHandler.HandleAsync(rollbackTransactionCommand);
 
         var transaction = await Fixture.DatabaseContextFixture.TransactionEntities
-            .FirstAsync(x => x.Id == createTransactionUserToUserResult.Response.Id);
+            .FirstAsync(x => x.Id == createTransactionUserToUserResult.Response.Id, TestContext.Current.CancellationToken);
         transaction.TransactionState.Should().Be(TransactionState.RolledBack);
     }
 }

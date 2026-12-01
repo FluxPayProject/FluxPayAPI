@@ -18,7 +18,7 @@ public class UpdateUserRoleTestSuccess(TestFixture fixture) : TestBase(fixture)
         var updateUserRoleCommand = new UpdateUserRoleCommand(dima.Response.Id, alice.Response.Id, UserRole.Admin);
         await Fixture.UpdateUserRoleCommandHandler.HandleAsync(updateUserRoleCommand);
 
-        var user = await Fixture.DatabaseContextFixture.UserEntities.FirstAsync(x => x.Id == alice.Response.Id);
+        var user = await Fixture.DatabaseContextFixture.UserEntities.FirstAsync(x => x.Id == alice.Response.Id, TestContext.Current.CancellationToken);
         user.UserRole.Should().Be(UserRole.Admin);
     }
 }

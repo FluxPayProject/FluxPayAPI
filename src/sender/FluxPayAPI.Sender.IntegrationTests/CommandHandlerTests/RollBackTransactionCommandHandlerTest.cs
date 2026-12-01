@@ -15,7 +15,7 @@ public class RollBackTransactionCommandHandlerTest(TestFixture fixture) : TestBa
         var result = await Fixture.RollBackTransactionCommandHandler.HandleAsync(command);
 
         var transactionRollBackedEvent =
-            await Fixture.DatabaseContextFixture.TransactionRollBackedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.TransactionRollBackedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         transactionRollBackedEvent.Should().NotBeNull();
     }

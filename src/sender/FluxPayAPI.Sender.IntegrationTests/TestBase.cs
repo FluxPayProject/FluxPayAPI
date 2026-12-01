@@ -8,9 +8,9 @@ public class TestBase(TestFixture fixture) : IAsyncLifetime
 {
     internal readonly TestFixture Fixture = fixture;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
-        await Fixture.DatabaseContextFixture.Database.MigrateAsync();
+        await Fixture.EnsureDatabaseInitializedAsync();
 
         const string sql = "TRUNCATE TABLE \"ContactCreatedEvents\" CASCADE;" +
                            "TRUNCATE TABLE \"ContactDeletedEvents\" CASCADE;" +
@@ -30,8 +30,5 @@ public class TestBase(TestFixture fixture) : IAsyncLifetime
         await Fixture.DatabaseContextFixture.Database.ExecuteSqlRawAsync(sql);
     }
 
-    public Task DisposeAsync()
-    {
-        return Task.CompletedTask;
-    }
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

@@ -1,3 +1,4 @@
+using FluxPayAPI.TestSupport;
 using FluxPayAPI.Consumer.BusinessLogic.Consumers;
 using FluxPayAPI.Consumer.BusinessLogic.Hubs;
 using FluxPayAPI.Consumer.BusinessLogic.Models;
@@ -12,21 +13,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FluxPayAPI.Consumer.IntegrationTests;
 
-public class SupportTicketNotificationTests
+public class SupportTicketNotificationTests(PostgreSqlFixture postgres)
 {
     [Fact]
     public async Task SendsCommittedTicketResultsAndNotifiesBothPaymentUsersAfterRestart()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16").Build();
-        await postgres.StartAsync();
-        var options = new DbContextOptionsBuilder<DatabaseContext>().UseNpgsql(postgres.GetConnectionString()).Options;
+        var connection = await postgres.GetIsolatedConnectionStringAsync();
+        var options = new DbContextOptionsBuilder<DatabaseContext>().UseNpgsql(connection).Options;
         await using var db = new DatabaseContext(options);
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
 
         var adminWallet = new WalletEntity(0);
         var userWallet = new WalletEntity(5);
@@ -35,7 +34,7 @@ public class SupportTicketNotificationTests
         var transaction = new TransactionEntity(user.Id, user.Id, 1, TransactionType.FromCardToUser, DateTime.UtcNow);
         var ticket = new SupportTicketEntity(user.Id, userWallet.Id, transaction.Id, "Test", DateTime.UtcNow);
         db.AddRange(adminWallet, userWallet, admin, user, transaction, ticket);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolved = new TaskCompletionSource<SupportTicketDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         var senderNotified = new TaskCompletionSource<(Guid? OperationId, decimal Balance, bool TransactionExists, Guid TransactionId)>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -73,7 +72,7 @@ public class SupportTicketNotificationTests
         IHost BuildConsumerHost() => Host.CreateDefaultBuilder().ConfigureServices(services =>
         {
             services.AddSingleton(hub.Object);
-            services.AddDbContext<DatabaseContext>(o => o.UseNpgsql(postgres.GetConnectionString()));
+            services.AddDbContext<DatabaseContext>(o => o.UseNpgsql(connection));
             services.AddCommandHandlers();
             services.AddMassTransit(config =>
             {
@@ -93,40 +92,40 @@ public class SupportTicketNotificationTests
         }).Build();
 
         using var firstHost = BuildConsumerHost();
-        await firstHost.StartAsync();
+        await firstHost.StartAsync(TestContext.Current.CancellationToken);
         try
         {
             var bus = firstHost.Services.GetRequiredService<IBus>();
-            await bus.Publish(new SupportTicketResolvedEventMessage(Guid.NewGuid(), admin.Id, ticket.Id, "Reviewed", DateTime.UtcNow));
-            var result = await resolved.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await bus.Publish(new SupportTicketResolvedEventMessage(Guid.NewGuid(), admin.Id, ticket.Id, "Reviewed", DateTime.UtcNow), TestContext.Current.CancellationToken);
+            var result = await resolved.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Assert.Equal(ticket.Id, result.Id);
             Assert.Equal("Reviewed", result.TicketJustification);
             recipient.Verify(x => x.SupportTicketResolvedAsync(It.IsAny<SupportTicketDto>()), Times.Never);
         }
         finally
         {
-            await firstHost.StopAsync();
+            await firstHost.StopAsync(TestContext.Current.CancellationToken);
         }
 
         using var host = BuildConsumerHost();
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
         try
         {
             var bus = host.Services.GetRequiredService<IBus>();
             var operationId = Guid.NewGuid();
-            await bus.Publish(new TransactionUserToUserCreatedEventMessage(Guid.NewGuid(), user.Id, admin.Id, 2, DateTime.UtcNow, operationId));
-            var payment = await senderNotified.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await bus.Publish(new TransactionUserToUserCreatedEventMessage(Guid.NewGuid(), user.Id, admin.Id, 2, DateTime.UtcNow, operationId), TestContext.Current.CancellationToken);
+            var payment = await senderNotified.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Assert.Equal(operationId, payment.OperationId);
             Assert.Equal(3m, payment.Balance);
             Assert.True(payment.TransactionExists);
-            var receivedPayment = await recipientNotified.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            var receivedPayment = await recipientNotified.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Assert.Null(receivedPayment.OperationId);
             Assert.Equal(2m, receivedPayment.Balance);
             Assert.Equal(payment.TransactionId, receivedPayment.TransactionId);
         }
         finally
         {
-            await host.StopAsync();
+            await host.StopAsync(TestContext.Current.CancellationToken);
         }
     }
 }

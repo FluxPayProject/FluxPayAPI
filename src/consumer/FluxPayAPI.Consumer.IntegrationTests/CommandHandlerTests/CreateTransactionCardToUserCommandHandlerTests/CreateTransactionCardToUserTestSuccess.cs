@@ -25,7 +25,7 @@ public class CreateTransactionCardToUserTestSuccess(TestFixture fixture) : TestB
             await Fixture.CreateTransactionCardToUserCommandHandler.HandleAsync(createTransactionCardToUserCommand);
 
         var transaction = await Fixture.DatabaseContextFixture.TransactionEntities
-            .FirstOrDefaultAsync(x => x.Id == createTransactionCardToUserResult.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == createTransactionCardToUserResult.Response.Id, TestContext.Current.CancellationToken);
         transaction.FromUserId.Should().Be(createTransactionCardToUserCommand.RequesterId);
         transaction.ToUserId.Should().Be(createTransactionCardToUserCommand.RequesterId);
         transaction.Amount.Should().Be(createTransactionCardToUserCommand.Amount);

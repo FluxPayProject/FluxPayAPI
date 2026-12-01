@@ -39,7 +39,7 @@ public class ResolveSupportTicketTestSuccess(TestFixture fixture) : TestBase(fix
         var openSupportTicketResult = await Fixture.OpenSupportTicketCommandHandler.HandleAsync(openSupportTicketCommand);
         var supportTicket = await Fixture.DatabaseContextFixture.SupportTicketEntities
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == openSupportTicketResult.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == openSupportTicketResult.Response.Id, TestContext.Current.CancellationToken);
 
         var resolveSupportTicketCommand =  new ResolveSupportTicketCommand(
             dima.Response.Id,
@@ -48,7 +48,7 @@ public class ResolveSupportTicketTestSuccess(TestFixture fixture) : TestBase(fix
         await Fixture.ResolveSupportTicketCommandHandler.HandleAsync(resolveSupportTicketCommand);
 
         var supportTicketAfterResolving = await Fixture.DatabaseContextFixture.SupportTicketEntities
-            .FirstOrDefaultAsync(x => x.Id == openSupportTicketResult.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == openSupportTicketResult.Response.Id, TestContext.Current.CancellationToken);
         supportTicket.TicketStatus.Should().Be(TicketStatus.Open);
         supportTicketAfterResolving.TicketStatus.Should().Be(TicketStatus.Resolved);
     }

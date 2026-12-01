@@ -19,7 +19,7 @@ public class AddCreditCardTestSuccess(TestFixture fixture) : TestBase(fixture)
 
         // Assert
         var creditCard = await Fixture.DatabaseContextFixture.CreditCardEntities
-            .FirstOrDefaultAsync(x => x.Id == addCreditCardResult.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == addCreditCardResult.Response.Id, TestContext.Current.CancellationToken);
         creditCard.UserId.Should().Be(dima.Response.Id);
         creditCard.HolderName.Should().Be(addCreditCardCommand.HolderName);
         creditCard.CardNumber.Should().Be(addCreditCardCommand.CardNumber);

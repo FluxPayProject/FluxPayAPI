@@ -19,7 +19,7 @@ public class SuspendUserTestSuccess(TestFixture fixture) : TestBase(fixture)
         await Fixture.SuspendUserCommandHandler.HandleAsync(suspendUserCommand);
 
         var aliceAfterSuspending = await Fixture.DatabaseContextFixture.UserEntities
-            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id);
+            .FirstOrDefaultAsync(x => x.Id == alice.Response.Id, TestContext.Current.CancellationToken);
         aliceAfterSuspending.UserStatus.Should().Be(UserStatus.Suspended);
     }
 }

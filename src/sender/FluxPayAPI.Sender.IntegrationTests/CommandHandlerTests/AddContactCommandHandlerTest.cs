@@ -15,7 +15,7 @@ public class AddContactCommandHandlerTest(TestFixture fixture) : TestBase(fixtur
         var result = await Fixture.AddContactCommandHandler.HandleAsync(command);
 
         var contactAddedEvent =
-            await Fixture.DatabaseContextFixture.ContactCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id);
+            await Fixture.DatabaseContextFixture.ContactCreatedEvents.FirstOrDefaultAsync(x => x.Id == result.Response.Id, TestContext.Current.CancellationToken);
 
         contactAddedEvent.Should().NotBeNull();
     }

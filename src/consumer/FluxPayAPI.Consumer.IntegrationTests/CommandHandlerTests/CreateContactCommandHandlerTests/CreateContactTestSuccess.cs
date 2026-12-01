@@ -20,9 +20,9 @@ public class CreateContactTestSuccess(TestFixture fixture) : TestBase(fixture)
         await Fixture.CreateContactCommandHandler.HandleAsync(createContactForAliceCommand);
 
         var dimaContact = await Fixture.DatabaseContextFixture.ContactEntities
-            .FirstOrDefaultAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id);
+            .FirstOrDefaultAsync(x => x.UserId == dima.Response.Id && x.ContactId == alice.Response.Id, TestContext.Current.CancellationToken);
         var aliceContact = await Fixture.DatabaseContextFixture.ContactEntities
-            .FirstOrDefaultAsync(x => x.UserId == alice.Response.Id && x.ContactId == dima.Response.Id);
+            .FirstOrDefaultAsync(x => x.UserId == alice.Response.Id && x.ContactId == dima.Response.Id, TestContext.Current.CancellationToken);
         dimaContact.UserId.Should().Be(dima.Response.Id);
         dimaContact.ContactId.Should().Be(alice.Response.Id);
         aliceContact.UserId.Should().Be(alice.Response.Id);
