@@ -1,8 +1,9 @@
 # SonarQube Cloud project and quality gate
 
 This Terraform root manages the project, its GitHub repository binding, the
-custom quality gate and its assignment in the existing SonarQube Cloud
-organization. The defaults match the Build Auth pipeline in Azure DevOps.
+Automatic Analysis setting, and the custom quality gate and its assignment.
+The defaults match the Build Auth pipeline in Azure DevOps. Automatic Analysis
+is disabled so the project receives analysis from the pipeline.
 
 - Organization: `fluxpayproject`
 - Project key: `FluxPayProject_FluxPayAPI`

@@ -40,7 +40,7 @@ GitOps commit if a push races with another run.
 
 - Build publishes the image and chart on `main`, `develop`, and `v*` tags.
   Only builds from `develop` update `fluxcd-repository/master`.
-  SonarQube Cloud uses Automatic Analysis.
+  Build Auth runs SonarCloud analysis on `develop`.
 - PR Validation runs on same-repository PRs targeting `main` or `develop`.
   Its CI credentials allow publication, so only use it for trusted
   contributors. Fork triggers and secret sharing are disabled.

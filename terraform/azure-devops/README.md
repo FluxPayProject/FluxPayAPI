@@ -95,11 +95,14 @@ References: [Microsoft: GitHub authentication](https://learn.microsoft.com/en-us
 Manage the SonarQube Cloud project and its
 [quality gate](../sonarcloud/README.md) in the dedicated Terraform root.
 
-The project uses SonarQube Cloud Automatic Analysis. Azure DevOps
-builds run tests and publish artifacts with SonarCloud scanner steps disabled.
-If Terraform already manages the SonarCloud service connection, keep
-`TF_VAR_manage_sonarcloud=true` in that state. The connection is protected
-by `prevent_destroy`.
+Apply the SonarQube Cloud Terraform configuration to disable Automatic Analysis
+before running Build Auth with the scanner enabled. Build Auth runs SonarCloud
+analysis on `develop`.
+
+For the Build Auth service connection, set `TF_VAR_manage_sonarcloud=true`
+and supply `TF_VAR_sonarcloud_token` when applying this Azure DevOps root.
+Keep management enabled once Terraform manages the connection.
+The connection is protected by `prevent_destroy`.
 
 ## Reference
 
