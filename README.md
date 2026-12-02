@@ -1,21 +1,170 @@
+## Table of contents
+
+1. [Project overview](#project-overview)
+2. [Infrastructure architecture](#infrastructure-architecture)
+3. [GitOps with FluxCD](#gitops-with-fluxcd)
+4. [One-click deployment](#one-click-deployment)
+5. [Continuous integration](#continuous-integration)
+6. [Security](#security)
+7. [Technical debt management](#technical-debt-management)
+8. [Monitoring and observability](#monitoring-and-observability)
+9. [Technology stack](#technology-stack)
+10. [Useful links](#useful-links)
+11. [Screenshots](#screenshots)
+
+[Local development](#local-development)
+
 <p align="center">
-  <img src="./img/fluxpay-logo.svg" width="150" height="150" alt="FluxPay logo"/>
+  <img src="./img/fluxpay-logo.svg" width="120" height="120" alt="FluxPay logo">
 </p>
 
-<div align="center">
-  <h1>FluxPayAPI</h1>
-</div>
+<h1 align="center">FluxPayAPI</h1>
+<p align="center">From source commit to a running payment application on Azure Kubernetes Service.</p>
 
-FluxPay is a project that leverages the power of event sourcing using
-.NET and Angular frameworks to manage and track currency transactions.
-This project employs a cutting-edge approach to data storage and retrieval, capturing each state-changing event
-in the system to create a comprehensive and reliable transaction history.
-With a focus on real-time updates and seamless integration between the backend and frontend,
-FluxPayAPI offers realtime communication using SignalR.
+## Project overview
 
-- **Video**: https://www.youtube.com/watch?v=9Deyui0g1RY
+FluxPay is an event-sourced application for recording and tracking currency transactions. Its .NET services retain a transaction history, and the Angular client receives real-time updates through SignalR.
 
-## Required Software
+The application demonstrates a complete DevOps workflow. Azure DevOps runs the build and deployment pipelines, Terraform provisions Azure infrastructure and Cloudflare DNS, and Ansible bootstraps FluxCD on AKS. Flux then applies the desired platform and application state from a dedicated GitOps repository. That separation lets a team recreate the dev environment, trace a running release back to a source commit, and roll back by restoring earlier artifact pins in Git.
+
+## Infrastructure architecture
+
+![FluxPay infrastructure on AKS, from public ingress and identity to application services and data stores](img/infrastructure-architecture.drawio.svg)
+
+- **Terraform and Azure DevOps** keep Azure resources, pipeline configuration, and Cloudflare DNS reproducible. Separate Terraform state for Azure and DNS lets each pipeline plan and apply its own changes. [Azure infrastructure](terraform/infrastructure/README.md) · [Azure DevOps setup](terraform/azure-devops/README.md) · [Cloudflare setup](terraform/cloudflare/README.md)
+- **Ansible, FluxCD, Helm, and Kustomize** cover bootstrap, ongoing reconciliation, versioned releases, and environment-specific configuration. AKS supplies the Kubernetes runtime and public LoadBalancer for Traefik.
+- **PostgreSQL and RabbitMQ** support persistent application data and asynchronous messaging. Kubernetes operators manage both services. Valkey stores Authorization's Data Protection keys, with Sentinel handling failover and HAProxy providing the write endpoint.
+
+## GitOps with FluxCD
+
+The [`fluxify` Ansible role](https://github.com/FluxPayProject/fluxcd-operator-install-ansible/tree/HEAD/roles/fluxify) installs Flux Operator, creates the SSH authentication and decryption Secrets in `flux-system`, and creates a `FluxInstance`. Flux watches `master` in the [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository) and starts reconciliation at `clusters/aks`.
+
+```text
+fluxcd-repository/
+├── clusters/aks/         # Flux entry point, namespaces, and component Kustomizations
+├── overlays/aks/         # AKS values and patches, plus pinned FluxPay Helm releases
+├── base/                 # Shared platform resources and chart definitions
+└── .sops.yaml            # Encryption rules and the public age recipient
+```
+
+Flux uses `dependsOn` to wait for platform dependencies before deploying workloads. The application overlay defines separate Helm releases for Authorization, Sender, and Consumer, with dev settings and version pins. [Platform guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md) · [Application deployment guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md)
+
+**Secrets.** SOPS encrypts selected Kubernetes Secret values with age before they are committed. The Ansible Vault supplies the private age key at bootstrap. Flux reads it from the `sops-age` Secret and decrypts manifests during reconciliation. PostgreSQL and RabbitMQ credential Secrets are supplied separately. [SOPS + age setup](https://github.com/FluxPayProject/fluxcd-repository/blob/master/SOPS-AGE.md)
+
+## One-click deployment
+
+Run **Infrastructure → Terraform Create** on `develop` in Azure DevOps. Once the pipeline prerequisites are in place, completion triggers run the two downstream pipelines automatically. Terraform apply stages honor the checks configured for the `dev` environment.
+
+![Azure DevOps deployment flow from Azure Terraform plan and apply through Flux bootstrap, Traefik readiness, artifact transfer, and Cloudflare DNS](img/one-click-deployment-detailed.drawio.svg)
+
+1. **Terraform Create** plans and applies Azure infrastructure, including AKS.
+2. **FluxCD Ansible** connects to AKS, bootstraps Flux, and waits for Traefik's public IPv4. It publishes the IP in the `traefik-ingress` pipeline artifact.
+3. **Cloudflare DNS** downloads the artifact and uses its IPv4 to update the Cloudflare A record with Terraform.
+
+[Prerequisites, verification, and retry instructions](terraform/one-click-deployment.md)
+
+## Continuous integration
+
+Azure Pipelines uses a shared template for Authorization, Sender, and Consumer builds. Build CI runs on `develop`, `main`, and `v*` tags. The separate PR pipelines validate changes targeting `develop` or `main`. GitHub Actions also runs service, Angular, and Docker Compose checks.
+
+```mermaid
+flowchart LR
+    Change["Commit or pull request"] --> Test["Restore cached NuGet packages<br/>and run service tests"]
+    Test --> Build["Build and publish image<br/>Docker Hub"]
+    Build --> Metadata["Release metadata<br/>Version and image digest"]
+    Metadata --> Chart["Lint and publish OCI chart<br/>GHCR"]
+    Chart -->|"develop"| Pins["Update dev GitOps pins"]
+    Chart -->|"Eligible PR"| Preview["Update GitOps preview branch"]
+    Pins --> Apply["Flux reconciles AKS"]
+```
+
+- **Build once, use many.** CI assigns a version from GitVersion and the Azure run ID, such as `1.0.1-104-run.1666`. The Helm stage reuses the release version. The GitOps update records the published artifacts so Flux can deploy them and operators can redeploy them during rollback without rebuilding.
+- **Cache-friendly builds.** Azure Pipelines caches NuGet packages. Docker Buildx imports registry cache layers across hosted agents. Build CI and PR validation export to separate cache tags, `buildcache-v2-release` and `buildcache-v2-pr`, and can import the shared `buildcache-v2` cache.
+- **Deployment rules.** Successful `develop` builds update dev GitOps pins. Eligible same-repository PRs publish versioned artifacts and update preview pins. Fork PRs skip publishing.
+
+[Build pipelines](.azdo/build/) · [PR validation](.azdo/pr-validation/) · [Shared pipeline templates](.azdo/templates/) · [GitHub Actions workflows](.github/workflows/)
+
+## Security
+
+- **Trivy image CVE scans:** **TODO**
+- **Trivy Operator for Kubernetes vulnerability reports:** **TODO**
+- **Snyk scans and FluxPay project dashboard:** **TODO**. [Snyk dashboard sign-in](https://app.snyk.io/)
+
+## Technical debt management
+
+- **SonarCloud** runs in the Authorization pipeline on `main` and analyzes the full solution. Terraform defines and assigns the project quality gate. It requires A ratings for reliability, security, and maintainability on new code, at most 3% duplicated lines, and review of every new security hotspot. [Terraform setup](terraform/sonarcloud/README.md) · [Quality gate](terraform/sonarcloud/quality-gate.tf)
+- **Renovate** opens dependency upgrade PRs against `develop`, including GitHub Actions updates. Related Angular and UI packages are grouped so they can be tested together. [Repository configuration](renovate.json) · [Renovate dashboard](https://developer.mend.io/github/FluxPayProject)
+
+## Monitoring and observability
+
+**TODO**
+
+## Technology stack
+
+Versions below reflect repository configuration.
+
+- **Application:** .NET 10, ASP.NET Core, C#, EF Core, SignalR, gRPC, OpenAPI, and Microsoft Entra ID.
+- **Frontend:** Angular 22.3.x, TypeScript, Node.js 24.16.0, and npm 11.16.0.
+- **Data and messaging:** PostgreSQL 18.7, RabbitMQ 4.4.1, and Valkey 9.1.4. AKS uses CloudNativePG chart 0.29.2 and RabbitMQ Cluster Operator 2.22.5.
+- **Infrastructure:** Azure Kubernetes Service 1.35, Terraform 1.16.0 in the deployment pipeline, Cloudflare DNS, Traefik chart 42.4.3, and cert-manager v1.21.3.
+- **Delivery:** Azure DevOps, GitHub Actions, Docker Buildx, Docker Hub, GHCR, Ansible, Flux Operator 0.64.0 (chart), FluxCD 2.10.1, Helm, Kustomize, SOPS, and age.
+- **Testing and maintenance:** xUnit v3, SonarCloud, and Renovate.
+
+## Useful links
+
+- **Application** · [FluxPay desktop](https://fluxpay.razumovsky.me/app/transactions) · [Swagger](https://fluxpay.razumovsky.me/swagger/index.html) · [Video walkthrough](https://www.youtube.com/watch?v=9Deyui0g1RY)
+- **Container images** · [Authorization](https://hub.docker.com/r/petrokolosov/auth-service) · [Sender](https://hub.docker.com/r/petrokolosov/sender-service) · [Consumer](https://hub.docker.com/r/petrokolosov/consumer-service)
+- **Helm charts** · [GHCR packages and installation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md#standalone-charts-on-ghcr)
+- **Delivery** · [Azure DevOps project](https://dev.azure.com/FluxPayProject/FluxPayAPI) · [GitHub Actions runs](https://github.com/FluxPayProject/FluxPayAPI/actions) · [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository)
+- **Quality and dependencies** · [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI) · [Renovate dashboard](https://developer.mend.io/github/FluxPayProject)
+
+## Screenshots
+
+Desktop views of the FluxPay application.
+
+### Transactions
+
+![FluxPay desktop — Transactions](./img/transactions.png)
+
+---
+
+### Credit Cards
+
+![FluxPay desktop — Credit Cards](./img/cards.png)
+
+---
+
+### Deposit
+
+![FluxPay desktop — Deposit](./img/deposit.png)
+
+---
+
+### Contacts
+
+![FluxPay desktop — Contacts](./img/contacts.png)
+
+---
+
+### Support
+
+![FluxPay desktop — Support](./img/support.png)
+
+---
+
+### Tickets
+
+![FluxPay desktop — Tickets](./img/tickets.png)
+
+---
+
+### Users
+
+![FluxPay desktop — Users](./img/users.png)
+
+## Local development
+
+### Prerequisites
 
 - **.NET SDK 10:** https://dotnet.microsoft.com/en-us/download
 - **NVM for windows:** https://github.com/coreybutler/nvm-windows
@@ -25,112 +174,48 @@ FluxPayAPI offers realtime communication using SignalR.
 - **Docker:** https://docs.docker.com/get-docker/
 - **IDE**: Visual Studio or JetBrains Rider
 
-## Microsoft Entra ID
+### Microsoft Entra ID
 
 [Set up the FluxPay Entra app registration](docs/entra-id/README.md) before running
 with a new tenant or changing the public authorization URL. The guide includes
 redirect URIs, Microsoft Graph permissions and consent, scopes, roles, and
 client secret wiring for local and AKS deployments.
 
-## How to run in Debug mode
+### Run in debug mode
 
-### Build Angular client
+#### Build the Angular client
 
 - Install Node.js `24.16.0` with your version manager.
 - Install npm `11.16.0` with `npm install --global npm@11.16.0`.
 - From `src/authorization/FluxPay.Client`, run `npm ci`.
 - Run `npm run build` to build the client or `npm start` to start the development server.
 
-### Run required containers
+#### Start the dependencies
 
 - `docker run --name "event-auth-pgsql-db" -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:18.7-alpine`
-- `docker run --name=rabbit1 -p 5672:5672 -p 15672:15672 -e RABBITMQ_DEFAULT_USER=guest -e RABBITMQ_DEFAULT_PASS=guest -d rabbitmq:3-management`
+- `docker run --name=rabbit1 -p 5672:5672 -p 15672:15672 -e RABBITMQ_DEFAULT_USER=guest -e RABBITMQ_DEFAULT_PASS=guest -d rabbitmq:4.4.1-management`
 
-### Run .NET Services in order
+#### Start the .NET services in order
 
 1. `Authorization service`
 2. `Sender service`
 3. `Consumer service`
 
-## Infrastructure diagram
-
-Setup: [Azure infrastructure](terraform/infrastructure/README.md),
-[Azure DevOps](terraform/azure-devops/README.md),
-[Cloudflare DNS](terraform/cloudflare/README.md).
-
-![./img/infrastructure_diagram.png](./img/infrastructure_diagram.png)
-
-## Kubernetes deployment
-
-[One-click deployment guide](terraform/one-click-deployment.md)
-
-Ansible bootstraps Flux Operator on AKS. Flux reads `clusters/aks` from the
-`master` branch of the [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository).
-
-The platform installs CloudNativePG, Valkey, cert-manager, and Traefik from
-their official Helm charts. RabbitMQ Cluster Operator uses upstream Kubernetes
-manifests. PostgreSQL and RabbitMQ are managed by their operators. Valkey uses
-Sentinel for failover and HAProxy for Authorization's write endpoint.
-
-The AKS overlay defines separate Helm releases for Authorization, Sender, and
-Consumer. The [application charts](charts/) are packaged by the Authorization
-CI workflow on stable releases and published to GHCR. The GitOps repository
-pins the chart versions and supplies dev values and SOPS-encrypted secrets.
-See the [platform setup](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md)
-and [application deployment guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md).
-The [platform migration guide](sprint-planning/platform-migration.md) lists the
-archived assets and the dev acceptance checks.
-
-## Technology stack
-
-- **SDK:** `.NET 10`
-- **Frameworks:** `ASP .NET Core`, `Angular 22`
-- **Persistence:**
-    - Database: `PostgreSQL 15`
-    - ORM: `Entity Framework Core`
-- **Authorization:** `Azure AD`
-- **Presentation:**
-    - API Documentation: `OpenAPI (Swagger)`
-    - Realtime Communication: `SignalR`
-    - Frontend Development: `Angular 22`
-    - Microservices communication: `RabbitMQ`, `GRPC`
-- **Unit and Integration Testing:** `XUnit`, `FluentAssertions`
-- **Containerization:** `Docker`, `k8s`
-- **Continuous Integration:** `Azure Pipelines`, `GitHub Actions`
-- **Continuous Deployment:** `Azure Pipelines`, `GitHub Actions`, `Azure DevOps`, `Azure K8s Service`
-- **Programming languages:** `C#`, `SQL`, `TypeScript`
-- **Tools & IDE:** `Visual Studio`, `Rider`, `VS Code`, `WebStorm`, `SMSS`, `Postman`
-
-## Useful links
-
-### Deployments
-
-- https://fluxpay.razumovsky.me/app/transactions
-- https://fluxpay.razumovsky.me/swagger/index.html
-
-### Management
-
-- Docker: https://hub.docker.com/u/petrokolosov
-- GitHub: https://github.com/FluxPayProject/FluxPayAPI
-- Azure DevOps: https://dev.azure.com/FluxPayProject/FluxPayAPI
-- [Renovate](https://developer.mend.io/github/FluxPayProject)
-- SonarCloud: https://sonarcloud.io/organizations/fluxpayproject/projects
-
-## How to run Docker compose
+### Run with Docker Compose
 
 Compose uses PostgreSQL `18.7` and RabbitMQ `4.4.1`.
 
-### Windows
+#### Windows
 
 - `setx FLUXPAY_AD_CLIENT_SECRET <YOUR_AD_SECRET>`
 - `docker-compose up`
 
-### Linux
+#### Linux
 
 - `export FLUXPAY_AD_CLIENT_SECRET=<YOUR_AD_SECRET>`
 - `docker compose up`
 
-## Build and publish Docker images
+### Build and publish images manually
 
 Requires Docker with Buildx and a Docker Hub token with write access to
 `petrokolosov`. Set `DOCKERHUB_TOKEN` in your environment and run from the
@@ -149,55 +234,3 @@ under `docker.io/petrokolosov` using the shared `scripts/docker-build.sh`. Each 
 its version tag and `latest`, and exports intermediate build layers to the
 `buildcache-v2` registry cache. Run application tests before publishing locally.
 The original `scripts/build-*.sh` scripts publish to ACR.
-
-### Azure Pipelines
-
-Build and PR Validation use `.azdo/templates/docker-build-push-jobs.yml`: one
-job caches NuGet packages and runs the enabled test projects. Each test command
-builds its project and project references. The pipeline then logs in through
-`Docker_Hub_Connection` and publishes the image. The hosted Ubuntu agent supplies
-the .NET SDK, Helm and kubectl.
-
-- `shouldRunUnitTests` and `shouldRunIntegrationTests` control test execution.
-  Auth unit tests are disabled because that project has no test cases.
-- The Auth pipeline builds the full solution on `main` for SonarCloud.
-- Build CI runs for `develop`, `main` and `v*` tags. Same-repository PRs and manual
-  branch runs can also publish. Fork PR publishing is disabled.
-
-CI image tags combine GitVersion SemVer and the run ID, for example
-`1.0.1-104-run.1666`. Find the version in the build number or Docker log and use it
-for deployment or rollback. Version tags are immutable. The `latest` tag and
-registry cache tags are mutable. Release and PR builds import the default cache
-and export to `buildcache-v2-release` and `buildcache-v2-pr`, respectively.
-
-Pipeline credentials and permissions: [Azure DevOps setup](terraform/azure-devops/README.md).
-
-## Screenshots
-
-### Transactions
-
-![./img/transactions.png](./img/transactions.png)
-
-### Credit Cards
-
-![./img/cards.png](./img/cards.png)
-
-### Deposit
-
-![./img/deposit.png](./img/deposit.png)
-
-### Contacts
-
-![./img/contacts.png](./img/contacts.png)
-
-### Support
-
-![./img/support.png](./img/support.png)
-
-### Tickets
-
-![./img/tickets.png](./img/tickets.png)
-
-### Users
-
-![./img/users.png](./img/users.png)
