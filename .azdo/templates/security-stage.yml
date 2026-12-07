@@ -55,3 +55,47 @@ stages:
           - task: SonarCloudPublish@4.4.1
             inputs:
               pollingTimeoutSec: '300'
+
+      - job: Trivy
+        displayName: Trivy repository scan
+        steps:
+          - checkout: self
+            persistCredentials: false
+
+          - task: UseDotNet@2
+            displayName: Use .NET 10 SDK
+            inputs:
+              version: '10.0.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore NuGet dependencies and generate lock files
+            inputs:
+              command: custom
+              custom: restore
+              projects: '${{ parameters.solution }}'
+              arguments: --use-lock-file
+
+          - task: trivy@2
+            name: TrivyScan
+            displayName: Scan repository with Trivy
+            inputs:
+              version: '0.76.2'
+              type: filesystem
+              target: '$(Build.SourcesDirectory)'
+              scanners: vuln,misconfig
+              options: --misconfig-scanners dockerfile,helm,kubernetes,terraform --include-non-failures
+              ignoreScanErrors: false
+
+          - bash: |
+              set -euo pipefail
+              findings="$(jq -e '[.Results[]? | .Vulnerabilities[]?, (.Misconfigurations[]? | select(.Status == "FAIL"))] | length' "$REPORT_PATH")"
+              if (( findings > 0 )); then
+                echo "##vso[task.logissue type=warning]Trivy reported $findings findings. See the trivy-report artifact."
+              fi
+            displayName: Summarize Trivy findings
+            env:
+              REPORT_PATH: $(TrivyScan.jsonReport)
+
+          - publish: $(TrivyScan.jsonReport)
+            artifact: trivy-report
+            displayName: Publish Trivy JSON report

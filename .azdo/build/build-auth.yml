@@ -11,9 +11,9 @@ pr: none
 
 parameters:
   - name: runSecurity
-    displayName: Run SonarCloud analysis
+    displayName: Run security scans
     type: boolean
-    default: false
+    default: true
 
 variables:
   - name: DOCKER_BUILDKIT
