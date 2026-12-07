@@ -19,9 +19,6 @@ def main():
 
     with tempfile.TemporaryDirectory() as directory:
         kubeconfig = Path(directory) / "kubeconfig"
-        password_file = Path(directory) / "vault-password"
-        password_file.touch(mode=0o600)
-        password_file.write_text(f"{password}\n", encoding="utf-8")
         env["KUBECONFIG"] = str(kubeconfig)
         env["KUBE_CONTEXT"] = cluster
 
@@ -34,13 +31,16 @@ def main():
             env=env,
             check=True,
         )
+        # Ansible executes the vault password source and captures its stdout.
+        # cat reads the password from the stdin pipe inherited from Ansible.
         subprocess.run(
             [
                 "ansible-playbook", "install-fluxcd-operator.yml",
-                "--vault-password-file", str(password_file),
+                "--vault-password-file", "/bin/cat",
                 "--extra-vars", "@vault/aks.yml", "--extra-vars", "@vault/aks-vars.yml",
             ],
             env=env,
+            input=password.encode("utf-8").strip(),
             check=True,
         )
 
