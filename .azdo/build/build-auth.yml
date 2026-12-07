@@ -9,6 +9,12 @@ trigger:
 
 pr: none
 
+parameters:
+  - name: runSecurity
+    displayName: Run SonarCloud analysis
+    type: boolean
+    default: false
+
 variables:
   - name: DOCKER_BUILDKIT
     value: '1'
@@ -21,6 +27,10 @@ pool:
   vmImage: 'ubuntu-latest'
 
 stages:
+  - template: ../templates/security-stage.yml
+    parameters:
+      solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
+      runSecurity: ${{ parameters.runSecurity }}
   - template: ../templates/docker-build-stage.yml
     parameters:
       stageName: 'Build_Test_Push_${{ variables.appName }}'
@@ -32,11 +42,6 @@ stages:
         shouldRunUnitTests: false
         shouldRunIntegrationTests: true
         integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj'
-        sonarCloudEnabled: true
-        sonarCoverageProjects: |
-          src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj
-          src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj
-        sonarCloudServiceConnection: 'SonarCloud_Service_Connection'
         dockerServiceConnection: 'Docker_Hub_Connection'
         scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh'
   - template: ../templates/helm-publish-stage.yml
