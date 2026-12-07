@@ -1,0 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FluxPayAPI.Consumer.IntegrationTests;
+
+[Collection("Test collection")]
+public class TestBase(TestFixture fixture) : IAsyncLifetime
+{
+    internal readonly TestFixture Fixture = fixture;
+
+    public async ValueTask InitializeAsync()
+    {
+        await Fixture.EnsureDatabaseInitializedAsync();
+
+        const string sql = "TRUNCATE TABLE \"ContactEntities\" CASCADE;" +
+                           "TRUNCATE TABLE \"CreditCardEntities\" CASCADE;" +
+                           "TRUNCATE TABLE \"SupportTicketEntities\" CASCADE;" +
+                           "TRUNCATE TABLE \"TransactionEntities\" CASCADE;" +
+                           "TRUNCATE TABLE \"UserEntities\" CASCADE;" +
+                           "TRUNCATE TABLE \"WalletEntities\" CASCADE;";
+
+        await Fixture.DatabaseContextFixture.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}

@@ -1,0 +1,56 @@
+<div class="ticketPage">
+  <h1>Tickets</h1>
+  <section class="ticketList" aria-label="Support tickets">
+    @if (tickets$ | async; as tickets) {
+      @if (tickets.length) {
+        <div class="ticketList" [@ticketListAnimation]="">
+          @for (ticket of tickets; track ticket.id) {
+            <article class="ticketItem" [@ticketItemAnimation]="">
+              <div class="ticketHeader">
+                <p class="ticketReference"><span>Transaction ID</span>{{ticket.transactionId}}</p>
+                <p class="ticketStatus" [class.resolved]="ticket.ticketStatus !== 1">{{ticket.ticketStatus === 1 ? 'Open' : 'Resolved'}}</p>
+              </div>
+              <div class="ticketDetail">
+                <h3>Description</h3>
+                <p>{{ticket.ticketReason}}</p>
+              </div>
+              @if (ticket.ticketStatus === 1) {
+                <form class="ticketField" (ngSubmit)="onClickResolveTicketHandler(ticket.id, ticket.ticketJustification)">
+                  <label [for]="'reply-' + ticket.id">Response to user</label>
+                  <textarea [id]="'reply-' + ticket.id" name="reply" placeholder="Write a response" [(ngModel)]="ticket.ticketJustification"></textarea>
+                  <div class="ticketActions">
+                    <button class="ticketButton secondary" type="button"
+                            [disabled]="pendingRollbacks().has(ticket.transactionId) || rollbackRequests().has(ticket.transactionId)"
+                            (click)="onClickRollBackHandler(ticket.transactionId)">
+                      {{rollbackRequests().has(ticket.transactionId) ? 'Rollback requested' : 'Roll back transaction'}}
+                    </button>
+                    <button class="ticketButton" type="submit" [disabled]="resolvingTickets().has(ticket.id)">Resolve ticket</button>
+                  </div>
+                </form>
+              } @else {
+                @if (ticket.ticketJustification) {
+                  <div class="ticketDetail ticketResponse"><h3>Response</h3><p>{{ticket.ticketJustification}}</p></div>
+                }
+                <div class="ticketActions">
+                  <button class="ticketButton secondary" type="button"
+                          [disabled]="pendingRollbacks().has(ticket.transactionId) || rollbackRequests().has(ticket.transactionId)"
+                          (click)="onClickRollBackHandler(ticket.transactionId)">
+                    {{rollbackRequests().has(ticket.transactionId) ? 'Rollback requested' : 'Roll back transaction'}}
+                  </button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      } @else if (_ticketStateService.wasRequested) {
+        <p class="listStatus">No support tickets yet.</p>
+      }
+    }
+    @if (!_ticketStateService.wasRequested) {
+      <span class="skeleton ticketLoading" aria-hidden="true"></span>
+    }
+    @if (ticketListLoaderAnimation) {
+      <p class="listStatus" role="status" [@ticketListLoaderAnimation]="">Loading more tickets…</p>
+    }
+  </section>
+</div>

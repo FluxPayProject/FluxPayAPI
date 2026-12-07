@@ -1,0 +1,750 @@
+@use "../../../app/app.component.scss" as *;
+
+:host {
+  display: grid;
+  grid-template-areas:
+    "heading ."
+    "wallet rightbar"
+    "activity rightbar";
+  grid-template-columns: minmax(0, 1fr) 446px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.transactionsHeading {
+  grid-area: heading;
+  margin: 54px 28px 0 48px;
+}
+
+.transactionActivity {
+  display: flex;
+  flex-direction: column;
+  grid-area: activity;
+  min-width: 0;
+  margin-inline: 48px 28px;
+}
+
+.titleSpan {
+  display: flex;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 40px;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  margin-bottom: 12px;
+}
+
+.titleTransactionSvg {
+  width: 30px;
+  height: 30px;
+  margin-top: 5px;
+  margin-left: 10px;
+
+  path {
+    stroke: black
+  }
+}
+
+.overview {
+  color: $grey-p;
+  font-weight: 700;
+  font-size: 16px;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  margin-bottom: 30px;
+}
+
+.walletAndUserInfoContainer {
+  grid-area: wallet;
+  display: flex;
+  margin-inline: 48px 28px;
+  margin-bottom: 67px;
+
+  .wallet {
+    position: relative;
+    flex-shrink: 0;
+    width: 422px;
+    height: 246px;
+    background-color: $purple;
+    border-radius: 10px;
+
+    .walletTitle {
+      margin-top: 48px;
+      margin-left: 35px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      color: white;
+    }
+
+    .walletBalance {
+      margin-left: 35px;
+      font-weight: 700;
+      font-size: 35px;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      color: white;
+    }
+
+    .logo {
+      position: absolute;
+      right: 33px;
+      bottom: 15px;
+      display: flex;
+    }
+
+    .logoSvg {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      color: white;
+    }
+
+    .logoTitle {
+      margin-top: 3px;
+      margin-left: 5px;
+      font-size: 14px;
+      font-weight: 700;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      color: white;
+    }
+  }
+
+  .userInfo {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 246px;
+    background-color: white;
+    border-radius: 10px;
+    margin-left: 30px;
+
+    .userInfoAvatar {
+      width: 140px;
+      height: 140px;
+      flex-shrink: 0;
+      margin-top: 44px;
+      margin-left: 33px;
+      border-radius: 50%;
+      font-size: 56px;
+    }
+
+    .userInfoData {
+      min-width: 0;
+      margin-right: 20px;
+      margin-top: 62px;
+      margin-left: 32px;
+    }
+
+    .userInfoFullName {
+      font-weight: 700;
+      font-size: 30px;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      margin-bottom: 7px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .userInfoId {
+      max-width: 250px;
+      font-weight: 700;
+      font-size: 15px;
+      user-select: none;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+  }
+}
+
+.searchTransactions {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  height: 72px;
+  margin-bottom: 12px;
+
+  .searchTransactionsInput {
+    width: 100%;
+    height: 100%;
+    outline: none;
+    border: none;
+    font-size: 18px;
+    font-weight: 700;
+    color: $grey-p;
+    text-indent: 35px;
+    border-radius: 10px;
+
+    &::placeholder {
+      color: $light-grey-p;
+    }
+  }
+
+  .searchSvg {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    top: 19px;
+    right: 19px;
+    stroke: $light-grey-svg;
+  }
+}
+
+.transactionList {
+  position: relative;
+  max-height: 600px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  margin-bottom: 15px;
+
+  .transactionListLoaderBackground {
+    position: sticky;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    bottom: 20px;
+    display: flex;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px grey;
+    background-color: white;
+
+    .transactionListLoader {
+      width: 20px;
+      height: 20px;
+      margin: auto;
+      border: 5px solid $purple-60percent;
+      border-bottom-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      box-sizing: border-box;
+      animation: rotation 1s linear infinite;
+
+      @keyframes rotation {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    }
+  }
+
+  .transactionItem {
+    display: flex;
+    padding-top: 21px;
+    padding-left: 36px;
+    width: 100%;
+    height: 72px;
+    margin-bottom: 12px;
+    background-color: $green-60percent;
+    color: white;
+    font-weight: 700;
+    font-size: 20px;
+    border-radius: 10px;
+
+    .transactionItemInfo {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    p {
+      display: inline-block;
+      margin: 5px auto 0;
+    }
+
+    p:nth-child(1){
+      margin-left: 20px;
+    }
+
+    p:last-child{
+      margin-right: 40px;
+    }
+  }
+
+  .transactionItemColorGreen {
+    background-color: $green-60percent;
+  }
+
+  .transactionItemColorPurple {
+    background-color: $purple-60percent;
+  }
+
+  .transactionItemColorRed {
+    background-color: $red-60percent;
+  }
+
+  .transactionSvg {
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+
+    path {
+      stroke: white
+    }
+  }
+
+  .transactionItemFrom {
+    width: 200px;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .transactionItemTo {
+    width: 200px;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .transactionItemAmount {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+  }
+
+  .transactionItemDate {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+  }
+}
+
+.transferPanel {
+  grid-area: rightbar;
+  min-width: 0;
+  padding: 0 clamp(12px, 1.6vw, 28px) 20px 0;
+}
+
+.transferForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(16px, 1.5vw, 24px);
+  border: 1px solid #e2e5ea;
+  border-radius: 14px;
+  background: white;
+  color: #20242c;
+}
+
+.transferTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 22px;
+  font-weight: 700;
+
+  svg-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    padding: 8px;
+    border-radius: 9px;
+    background: #f0e3fa;
+    stroke: $purple;
+  }
+}
+
+.transferField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+
+  label {
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.transferRecipient,
+.transferAmount {
+  min-height: 44px;
+  border: 1px solid #cbd2dc;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.transferRecipient {
+  --combobox-placeholder: #687382;
+  --combobox-option-font-size: 16px;
+}
+
+.transferAmount {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+
+  &:focus-within {
+    outline: 2px solid $purple;
+    outline-offset: -2px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  input::placeholder { color: #687382; }
+
+  span {
+    color: #566170;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.transferSubmit {
+  min-height: 44px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: $purple;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:enabled { background: $purple-hover-button; }
+  &:focus-visible { outline: 2px solid $purple; outline-offset: 3px; }
+  &:disabled { opacity: .65; cursor: wait; }
+}
+
+.transferStatus {
+  color: #566170;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.emptyTransactionList {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  display: flex;
+  height: 100%;
+  color: $light-grey-p;
+  font-size: 20px;
+  font-weight: 700;
+
+  p {
+    display: block;
+    margin: auto auto;
+  }
+}
+
+@media screen and (max-width: 1880px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+
+  .transactionsHeading {
+    margin-top: 30px;
+  }
+
+  .title {
+    font-size: 35px;
+  }
+  .titleTransactionSvg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .walletAndUserInfoContainer {
+    margin-bottom: 40px;
+    .wallet {
+      width: 370px;
+      height: 200px;
+
+      .walletTitle {
+        margin-top: 30px;
+        margin-left: 25px;
+        margin-bottom: 10px;
+        font-size: 18px;
+      }
+
+      .walletBalance {
+        margin-left: 25px;
+        font-weight: 700;
+        font-size: 30px;
+      }
+    }
+
+    .userInfo {
+      height: 200px;
+
+      .userInfoAvatar {
+        width: 120px;
+        height: 120px;
+        font-size: 48px;
+        margin-top: 40px;
+        margin-left: 30px;
+      }
+
+      .userInfoData {
+        margin-top: 62px;
+        margin-left: 32px;
+      }
+
+      .userInfoFullName {
+        font-size: 25px;
+      }
+    }
+  }
+
+  .searchTransactions {
+    width: 100%;
+    height: 55px;
+    margin-bottom: 12px;
+
+    .searchSvg {
+      width: 25px;
+      height: 25px;
+      top: 15px;
+      right: 15px;
+    }
+  }
+
+  .transactionList {
+    margin-bottom: 15px;
+
+    .transactionItem {
+      padding-top: 20px;
+      padding-left: 20px;
+      height: 65px;
+      margin-bottom: 8px;
+      font-size: 17px;
+
+      p:nth-child(1){
+        margin-left: 30px;
+      }
+    }
+
+    .transactionSvg {
+      width: 25px;
+      height: 25px;
+    }
+  }
+}
+
+@media screen and (max-width: 1670px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .title {
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+
+  .titleTransactionSvg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .overview {
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .walletAndUserInfoContainer {
+    margin-bottom: 20px;
+
+    .wallet {
+      width: 310px;
+      height: 170px;
+      border-radius: 8px;
+
+      .walletTitle {
+        margin-top: 20px;
+        margin-left: 20px;
+        font-size: 16px;
+      }
+
+      .walletBalance {
+        margin-left: 20px;
+        font-size: 25px;
+      }
+    }
+
+    .userInfo {
+      height: 170px;
+
+      .userInfoAvatar {
+        width: 100px;
+        height: 100px;
+        font-size: 40px;
+        margin-top: 35px;
+        margin-left: 35px;
+      }
+
+      .userInfoData {
+        margin-top: 55px;
+        margin-left: 25px;
+
+        .userInfoFullName {
+          font-size: 18px;
+        }
+
+        .userInfoId {
+          font-size: 14px;
+        }
+      }
+    }
+  }
+
+  .searchTransactions {
+    height: 45px;
+
+    .searchTransactionsInput {
+      font-size: 16px;
+      text-indent: 20px;
+    }
+
+    .searchSvg {
+      width: 20px;
+      height: 20px;
+      top: 12px;
+      right: 12px;
+    }
+  }
+
+  .transactionList {
+    margin-bottom: 15px;
+
+    .transactionListLoaderBackground {
+      width: 25px;
+      height: 25px;
+      border-radius: 8px;
+
+      .transactionListLoader {
+        width: 15px;
+        height: 15px;
+      }
+    }
+
+    .transactionItem {
+      padding-top: 12px;
+      height: 50px;
+      font-size: 15px;
+    }
+
+    .transactionSvg {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+    }
+  }
+}
+@media screen and (max-width: 1150px) {
+  :host {
+    grid-template-areas: "heading" "wallet" "rightbar" "activity";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
+    height: auto;
+    align-content: start;
+  }
+
+  .transferPanel {
+    padding: 0 28px 20px 48px;
+  }
+
+  .transferForm {
+    max-width: 420px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .walletAndUserInfoContainer {
+    flex-direction: column;
+    gap: 12px;
+
+    .wallet { width: 100%; min-height: 112px; height: auto; padding-bottom: 44px; }
+    .wallet .walletBalance { margin-right: 20px; overflow-wrap: anywhere; }
+
+    .userInfo {
+      align-items: center;
+      gap: 12px;
+      height: auto;
+      margin: 0;
+      padding: 12px;
+
+      .userInfoAvatar { width: 48px; height: 48px; margin: 0; font-size: 20px; }
+      .userInfoData { flex: 1; margin: 0; }
+    }
+  }
+
+  .transactionList .transactionItem {
+    align-items: start;
+    gap: 8px;
+    height: auto;
+    padding: 12px;
+    line-height: 1.3;
+
+    .transactionSvg { flex-shrink: 0; margin: 0; }
+
+    .transactionItemInfo {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      min-width: 0;
+      gap: 4px 8px;
+    }
+
+    p:nth-child(n) { width: auto; margin: 0; }
+    .transactionItemAmount,
+    .transactionItemDate { overflow-wrap: anywhere; }
+  }
+}
+
+@media (max-width: 760px) {
+  .transactionsHeading { margin: 24px var(--page-gutter) 0; }
+  .walletAndUserInfoContainer, .transactionActivity { margin-inline: var(--page-gutter); }
+  .searchTransactions .searchTransactionsInput { padding-inline: 12px 40px; text-indent: 0; }
+  .transferPanel { padding: 0 var(--page-gutter) 24px; }
+  .transferForm { max-width: none; }
+  .emptyTransactionList { padding-block: 16px; font-size: 16px; }
+}

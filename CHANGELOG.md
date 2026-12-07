@@ -5,7 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec/v2.0.0.html).
 
-## [1.x.x] - In progress
+## [2.0.0] - 07-Dec-2026
+
+- FP-1 — Implement one-click deployment
+- FP-2 — Document one-click deployment orchestration
+- FP-3 — Write a one-click deployment diagram
+- FP-4 — Rename project to FluxPay
+- FP-5 — Manage technical debt
+- FP-6 — FluxCD repository dry run
+- FP-7 — FluxCD repository CI pipelines
+- FP-8 — FluxCD operator MCP server
+- FP-9 — Automate FluxCD helm chart deployment from develop branch
+- FP-14 — Collect all secrets in one place
+- FP-15 — Optimize build pipelines in Azure DevOps
+- FP-16 — Display version on swagger UI
+- FP-17 — Investigate and fix Redis error after AKS restart
+- FP-18 — Drop down duplication lines quality gate in Sonarcloud (<= 50%)
+- FP-19 — Investigate if Sonarcloud quality gate may be configured as code, in some config file in repo
+- FP-20 — Document EntraID configuration
+- FP-21 — Move azure devops terraform code to terraform/azure-devops folder
+- FP-23 — Investigate on Azure DevOps double pipeline trigger
+- FP-24 — Implement pipeline for FluxCD provision for AKS using Ansible
+- FP-25 — Use Terraform provider for SonarCloud to define quality gate as code
+- FP-26 — Implement one-click infrastructure destroy
+
+## [1.x.x]
 
 ### Changed
 

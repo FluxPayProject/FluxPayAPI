@@ -67,6 +67,10 @@ parameters:
     type: object
     default: {}
 
+  - name: preparePlanSteps
+    type: stepList
+    default: []
+
 stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
@@ -79,7 +83,7 @@ stages:
           - checkout: self
             fetchDepth: 0
 
-          - task: TerraformInstaller@1
+          - task: TerraformInstaller@1.2.3
             displayName: 'Install Terraform ${{ parameters.terraformVersion }}'
             inputs:
               terraformVersion: '${{ parameters.terraformVersion }}'
@@ -87,8 +91,10 @@ stages:
           - bash: |
               terraform init -backend=false
               terraform validate
-              terraform fmt -check -recursive "${{ parameters.terraformBasePath }}"
+              terraform fmt -check -recursive "$TF_BASE_PATH"
             displayName: "Run tf validate"
+            env:
+              TF_BASE_PATH: ${{ parameters.terraformBasePath }}
             workingDirectory: '${{ parameters.workingDirectory }}'
 
           - bash: |
@@ -105,6 +111,8 @@ stages:
               TF_STATE_BLOB_CONTAINER_NAME: ${{ parameters.storageContainer }}
               TF_STATE_BLOB_FILE: ${{ parameters.stateFile }}
               TF_STATE_BLOB_SAS_TOKEN: ${{ parameters.sasToken }}
+
+          - ${{ parameters.preparePlanSteps }}
 
           - ${{ if eq(parameters.destroy, false) }}:
             - bash: |

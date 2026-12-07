@@ -12,21 +12,21 @@ ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 #######################################################################################################
 # ANGULAR BUILD
 #######################################################################################################
-FROM node:18.15.0-alpine AS angular
+FROM node:24.16.0-alpine AS angular
 
 WORKDIR /app/client
 
-# Copy dependency/configuration files first.
-# npm ci is cached until one of these files changes.
-COPY EventTriangle.Client/package.json ./
-COPY EventTriangle.Client/package-lock.json ./
-COPY EventTriangle.Client/angular.json ./
-COPY EventTriangle.Client/tsconfig*.json ./
+# Install dependencies before copying Angular configuration and source.
+COPY FluxPay.Client/package.json ./
+COPY FluxPay.Client/package-lock.json ./
+RUN npm install --global --ignore-scripts npm@11.16.0 \
+    && npm ci --ignore-scripts
 
-RUN npm ci
+COPY FluxPay.Client/angular.json ./
+COPY FluxPay.Client/tsconfig*.json ./
 
 # Copy application source only after dependencies are installed.
-COPY EventTriangle.Client/src ./src
+COPY FluxPay.Client/src ./src
 
 RUN npm run build -- --configuration production --output-path dist/client
 
@@ -39,45 +39,47 @@ WORKDIR /src
 
 # Copy only project files first.
 # This keeps the restore layer cached while only source code changes.
-COPY EventTriangleAPI.Authorization.BusinessLogic/*.csproj \
-     EventTriangleAPI.Authorization.BusinessLogic/
+COPY FluxPayAPI.Authorization.BusinessLogic/*.csproj \
+     authorization/FluxPayAPI.Authorization.BusinessLogic/
 
-COPY EventTriangleAPI.Authorization.Domain/*.csproj \
-     EventTriangleAPI.Authorization.Domain/
+COPY FluxPayAPI.Authorization.Domain/*.csproj \
+     authorization/FluxPayAPI.Authorization.Domain/
 
-COPY EventTriangleAPI.Authorization.Persistence/*.csproj \
-     EventTriangleAPI.Authorization.Persistence/
+COPY FluxPayAPI.Authorization.Persistence/*.csproj \
+     authorization/FluxPayAPI.Authorization.Persistence/
 
-COPY EventTriangleAPI.Authorization.Presentation/*.csproj \
-     EventTriangleAPI.Authorization.Presentation/
+COPY FluxPayAPI.Authorization.Presentation/*.csproj \
+     authorization/FluxPayAPI.Authorization.Presentation/
 
 # Shared projects come from the additional BuildKit build context named "shared".
-COPY --from=shared EventTriangleAPI.Shared.Application/*.csproj \
-     shared/EventTriangleAPI.Shared.Application/
+COPY --from=shared FluxPayAPI.Shared.Application/*.csproj \
+     shared/FluxPayAPI.Shared.Application/
 
-COPY --from=shared EventTriangleAPI.Shared.DTO/*.csproj \
-     shared/EventTriangleAPI.Shared.DTO/
+COPY --from=shared FluxPayAPI.Shared.DTO/*.csproj \
+     shared/FluxPayAPI.Shared.DTO/
 
 RUN dotnet restore \
-    EventTriangleAPI.Authorization.Presentation/EventTriangleAPI.Authorization.Presentation.csproj
+    authorization/FluxPayAPI.Authorization.Presentation/FluxPayAPI.Authorization.Presentation.csproj
 
 #######################################################################################################
 # DOTNET BUILD + PUBLISH
 #######################################################################################################
 FROM restore AS build
 
-# Main build context is src/authorization.
-COPY . authorization/
+# Keep Angular changes out of the .NET build cache key.
+COPY FluxPayAPI.Authorization.BusinessLogic/ authorization/FluxPayAPI.Authorization.BusinessLogic/
+COPY FluxPayAPI.Authorization.Domain/ authorization/FluxPayAPI.Authorization.Domain/
+COPY FluxPayAPI.Authorization.Persistence/ authorization/FluxPayAPI.Authorization.Persistence/
+COPY FluxPayAPI.Authorization.Presentation/ authorization/FluxPayAPI.Authorization.Presentation/
 
 # Copy shared source from the separately supplied BuildKit context.
 COPY --from=shared . shared/
 
-WORKDIR /src/authorization/EventTriangleAPI.Authorization.Presentation
-
-ARG VERSION
+WORKDIR /src/authorization/FluxPayAPI.Authorization.Presentation
 
 RUN dotnet publish \
     -c Release \
+    --no-restore \
     -o /app/publish \
     /p:UseAppHost=false
 
@@ -89,6 +91,8 @@ FROM base AS final
 WORKDIR /app
 
 COPY --from=build /app/publish ./
-COPY --from=angular /app/client/dist/client ./wwwroot
+COPY --from=angular /app/client/dist/client/browser ./wwwroot
 
-ENTRYPOINT ["dotnet", "EventTriangleAPI.Authorization.Presentation.dll"]
+USER $APP_UID
+
+ENTRYPOINT ["dotnet", "FluxPayAPI.Authorization.Presentation.dll"]

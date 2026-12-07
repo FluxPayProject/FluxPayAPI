@@ -1,0 +1,9 @@
+@use "../../app.component.scss" as *;
+
+:host {
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: linear-gradient(155deg, #f0e9f8, $grey 58%);
+}

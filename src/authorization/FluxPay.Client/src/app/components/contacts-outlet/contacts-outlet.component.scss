@@ -1,0 +1,80 @@
+@use "../../app.component.scss" as *;
+
+.contactsPage {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 920px);
+  padding: 36px clamp(16px, 3vw, 48px);
+  color: #20242c;
+}
+
+h1 { font-size: 30px; font-weight: 700; }
+h2 { font-size: 18px; font-weight: 700; }
+
+.contactSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid #cbd2dc;
+  border-radius: 10px;
+  background: white;
+
+  &:focus-within { outline: 2px solid $purple; outline-offset: -2px; }
+  svg-icon { width: 20px; height: 20px; flex-shrink: 0; stroke: #687382; }
+  input { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; outline: none; font-size: 16px; }
+}
+
+.contactSection {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #e2e5ea;
+  border-radius: 14px;
+  background: white;
+}
+
+.contactList { margin: 0; padding: 0; }
+
+.contactRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+
+  & + & { border-top: 1px solid #edf0f3; }
+}
+
+.contactAvatar { flex: 0 0 42px; height: 42px; font-size: 16px; }
+.contactIdentity { flex: 1; min-width: 90px; }
+.contactName { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.contactId, .contactStatus, .listStatus { font-size: 14px; line-height: 1.45; color: #566170; overflow-wrap: anywhere; }
+.contactStatus { color: #92263a; }
+
+.contactActions { display: flex; gap: 6px; }
+
+.contactRow button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e1e5e9;
+  border-radius: 7px;
+  background: white;
+  color: #26313f;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid $purple; outline-offset: 2px; }
+  &:disabled { opacity: .6; cursor: wait; }
+}
+
+.contactRow .removeLink {
+  border-color: transparent;
+  color: #a22034;
+  &:hover:enabled { background: #fff0f2; }
+}
+
+.contactRow .confirmRemove { background: #a22034; border-color: #a22034; color: white; }
+.contactRow .addContact { color: $purple; border-color: #dfcaef; background: #f7effc; }

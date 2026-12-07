@@ -1,0 +1,108 @@
+@use "../../app.component.scss" as *;
+
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: 35px;
+  grid-area: header;
+  background:
+    linear-gradient(90deg, var(--sidebar-border) var(--sidebar-width), #ede4f4 var(--sidebar-width)) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--sidebar-surface) var(--sidebar-width), #f0e9f8 var(--sidebar-width));
+}
+
+.headerBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  flex-shrink: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+
+  &:focus-visible { outline: 2px solid #d8adfc; outline-offset: 4px; border-radius: 4px; }
+
+  .logoSvg {
+    width: 24px;
+    height: 24px;
+    color: #f6eaff;
+  }
+
+  .logoName {
+    font-size: 22px;
+    font-weight: 700;
+    color: #f6eaff;
+  }
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 260px;
+  color: #2e2339;
+
+  .fullName {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .avatar {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 17px;
+  }
+}
+
+@media screen and (max-width: 1670px) {
+  :host {
+    padding-inline: 30px;
+  }
+
+  .logo {
+    .logoSvg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .logoName {
+      font-size: 18px;
+    }
+  }
+
+  .profile {
+    max-width: 240px;
+
+    .fullName { font-size: 16px; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 14px;
+    }
+  }
+}
+
+
+@media screen and (max-width: 760px) {
+  :host {
+    padding-inline: 8px var(--page-gutter);
+    border-bottom: 1px solid var(--sidebar-border);
+    background: var(--sidebar-surface);
+  }
+
+  .profile { color: #f6eaff; }
+}

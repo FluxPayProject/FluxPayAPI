@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>12</LangVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="10.0.15" />
+      <ProjectReference Include="..\..\shared\FluxPayAPI.Shared.Application\FluxPayAPI.Shared.Application.csproj" />
+    </ItemGroup>
+
+</Project>

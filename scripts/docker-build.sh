@@ -24,7 +24,7 @@ LATEST_TAG=""
 CACHE_IMAGE_TAG=""
 SHARED_CONTEXT=""
 
-while [ "$#" -gt 0 ]; do
+while [[ "$#" -gt 0 ]]; do
     case "$1" in
         --working-directory)
             WORKING_DIRECTORY="${2:-}"
@@ -67,47 +67,47 @@ done
 # Validation
 # ==============================================================================
 
-if [ -z "$WORKING_DIRECTORY" ]; then
+if [[ -z "$WORKING_DIRECTORY" ]]; then
     echo "[ERROR] --working-directory must not be empty."
     exit 1
 fi
 
-if [ -z "$DOCKER_FILE" ]; then
+if [[ -z "$DOCKER_FILE" ]]; then
     echo "[ERROR] --docker-file must not be empty."
     exit 1
 fi
 
-if [ -z "$VERSION_TAG" ]; then
+if [[ -z "$VERSION_TAG" ]]; then
     echo "[ERROR] --version-tag must not be empty."
     exit 1
 fi
 
-if [ -z "$LATEST_TAG" ]; then
+if [[ -z "$LATEST_TAG" ]]; then
     echo "[ERROR] --latest-tag must not be empty."
     exit 1
 fi
 
-if [ -z "$CACHE_IMAGE_TAG" ]; then
+if [[ -z "$CACHE_IMAGE_TAG" ]]; then
     echo "[ERROR] --cache-image-tag must not be empty."
     exit 1
 fi
 
-if [ ! -d "$WORKING_DIRECTORY" ]; then
+if [[ ! -d "$WORKING_DIRECTORY" ]]; then
     echo "[ERROR] Working directory does not exist: $WORKING_DIRECTORY"
     exit 1
 fi
 
-if [ ! -f "$DOCKER_FILE" ]; then
+if [[ ! -f "$DOCKER_FILE" ]]; then
     echo "[ERROR] Dockerfile does not exist: $DOCKER_FILE"
     exit 1
 fi
 
-if [ -z "$SHARED_CONTEXT" ]; then
+if [[ -z "$SHARED_CONTEXT" ]]; then
     echo "[ERROR] --shared-context must not be empty."
     exit 1
 fi
 
-if [ ! -d "$SHARED_CONTEXT" ]; then
+if [[ ! -d "$SHARED_CONTEXT" ]]; then
     echo "[ERROR] Shared context directory does not exist: $SHARED_CONTEXT"
     exit 1
 fi
@@ -115,6 +115,11 @@ fi
 # ==============================================================================
 # Configuration
 # ==============================================================================
+
+DEFAULT_CACHE_IMAGE_TAG="$CACHE_IMAGE_TAG"
+if [[ -n "${DOCKER_CACHE_TAG:-}" ]]; then
+    CACHE_IMAGE_TAG="${CACHE_IMAGE_TAG%:*}:$DOCKER_CACHE_TAG"
+fi
 
 echo "============================================================"
 echo "Docker Build Configuration"
@@ -134,14 +139,31 @@ echo "============================================================"
 
 echo "Building image: $VERSION_TAG"
 
+build_args=(--tag "$VERSION_TAG" --cache-from "type=registry,ref=$CACHE_IMAGE_TAG")
+if [[ "$CACHE_IMAGE_TAG" != "$DEFAULT_CACHE_IMAGE_TAG" ]]; then
+    build_args+=(--cache-from "type=registry,ref=$DEFAULT_CACHE_IMAGE_TAG")
+fi
+if [[ "${DOCKER_PUBLISH_LATEST:-true}" == true ]]; then
+    build_args+=(--tag "$LATEST_TAG")
+fi
+if [[ -n "${DOCKER_METADATA_FILE:-}" ]]; then
+    build_args+=(--metadata-file "$DOCKER_METADATA_FILE")
+fi
+
+# Reuse the daemon's BuildKit when it supports registry cache exports.
+if [[ "$(docker info --format '{{json .DriverStatus}}')" == *io.containerd.snapshotter.v1* ]]; then
+    build_args+=(--builder "$(docker context show)")
+else
+    builder="$(docker buildx create --driver docker-container)"
+    trap 'docker buildx rm "$builder" >/dev/null' EXIT
+    build_args+=(--builder "$builder")
+fi
+
 docker buildx build \
     --progress=plain \
-    --cache-to type=inline \
-    --cache-from type=registry,ref="${CACHE_IMAGE_TAG}" \
+    --cache-to "type=registry,ref=$CACHE_IMAGE_TAG,mode=max" \
     --build-context shared="${SHARED_CONTEXT}" \
-    --tag "${VERSION_TAG}" \
-    --tag "${CACHE_IMAGE_TAG}" \
-    --tag "${LATEST_TAG}" \
+    "${build_args[@]}" \
     --file "${DOCKER_FILE}" \
     --push \
     "${WORKING_DIRECTORY}"

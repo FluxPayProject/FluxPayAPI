@@ -1,0 +1,112 @@
+# Azure DevOps Terraform
+
+Creates variable groups, ten YAML pipelines, service connections and the `dev`
+environment in the existing FluxPay Azure DevOps project.
+
+## Run locally
+
+Requires Terraform 1.16+, an Azure DevOps PAT with access to manage these
+resources, backend storage access and the service credentials below.
+
+From the repository root:
+
+```bash
+cd terraform/azure-devops
+```
+
+Create the ignored `backend.hcl` locally:
+
+```hcl
+storage_account_name = "tfstatestorage011"
+container_name       = "tfstatecontainer01"
+key                  = "event.triangle.azdo.libraries.tfstate"
+sas_token            = "<backend SAS token>"
+```
+
+The backend key points to the existing state blob and must match its name.
+
+Supply secrets through protected environment variables:
+
+```bash
+export AZDO_ORG_SERVICE_URL="https://dev.azure.com/FluxPayProject"
+export AZDO_PERSONAL_ACCESS_TOKEN="<Azure DevOps PAT>"
+export TF_VAR_github_pat="<fine-grained GitHub PAT>"
+export TF_VAR_backend_sas_token="<backend SAS token>"
+export TF_VAR_azure_client_secret="<Azure service-principal secret>"
+export TF_VAR_cloudflare_api_key="<Cloudflare API key>"
+export TF_VAR_docker_hub_token="<Docker Hub token>"
+export TF_VAR_azure_acr_password="<ACR password>"
+export TF_VAR_fluxcd_ansible_github_pat="<read-only GitHub PAT for the Ansible repository>"
+export TF_VAR_ansible_vault_password="<Ansible Vault password>"
+```
+
+Defaults and optional overrides are in `variables.tf`. `azure_client_id` and
+`azure_client_secret` must belong to the same service principal; both the Azure
+connection and Azure credential variable group use this pair.
+
+```bash
+terraform init -reconfigure -backend-config=backend.hcl
+terraform fmt -check
+terraform validate
+terraform plan -out=azure-devops.tfplan
+```
+
+Review the plan for unintended changes or deletions, then apply:
+
+```bash
+terraform apply azure-devops.tfplan
+terraform plan
+```
+
+The second plan should report `No changes`. Secrets, backend configuration,
+state backups and saved plans must stay out of Git and have restricted access.
+
+## Fine-grained GitHub PAT permissions
+
+In GitHub, open `Settings > Developer settings > Personal access tokens >
+Fine-grained tokens > Generate new token` and select:
+
+- Resource owner: `FluxPay`.
+- Repository access: `Only select repositories` → `FluxPayProject/FluxPayAPI`.
+- An explicit expiration; obtain organization approval if required.
+
+Under **Repository permissions**, enable only:
+
+- **Contents — Read-only:** checkout code and read existing pipeline YAML.
+- **Pull requests — Read-only:** read PR metadata and changed files.
+- **Commit statuses — Read and write:** publish build results on commits.
+- **Webhooks — Read and write:** configure CI and PR triggers.
+- **Metadata — Read-only:** included automatically by GitHub.
+
+Leave other permissions unselected, including Actions, Workflows, Checks,
+Administration, Packages and organization/account permissions. The token owner's
+repository access must also allow webhook management; token permissions cannot
+elevate it. Fine-grained tokens have restrictions for outside collaborators.
+
+`AZDO_PERSONAL_ACCESS_TOKEN` creates Azure DevOps resources;
+`TF_VAR_github_pat` authenticates their GitHub connection. PAT reporting uses
+commit statuses, not GitHub App Checks.
+
+References: [Microsoft: GitHub authentication](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/secure-access-to-repos?view=azure-devops#authentication-to-github-repositories),
+[GitHub: fine-grained tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+
+## SonarCloud
+
+Manage the SonarQube Cloud project and its
+[quality gate](../sonarcloud/README.md) in the dedicated Terraform root.
+
+Apply the SonarQube Cloud Terraform configuration to disable Automatic Analysis
+before running Build Auth with the scanner enabled. Build Auth runs SonarCloud
+analysis on `develop`.
+
+For the Build Auth service connection, set `TF_VAR_manage_sonarcloud=true`
+and supply `TF_VAR_sonarcloud_token` when applying this Azure DevOps root.
+Keep management enabled once Terraform manages the connection.
+The connection is protected by `prevent_destroy`.
+
+## Reference
+
+- [Service connections](SERVICE_CONNECTION_INVENTORY.md)
+- [Pipelines](PIPELINE_INVENTORY.md)
+- [Variable groups](VARIABLE_GROUP_CONSUMERS.md)
+- [Access and maintenance](DEVELOPER_ACCESS.md)

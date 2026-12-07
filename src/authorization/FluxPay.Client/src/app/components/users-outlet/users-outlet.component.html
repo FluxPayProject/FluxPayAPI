@@ -1,0 +1,79 @@
+<div class="userInfoWindowBackground" *ngIf="showUserInfoWindow" (click)="closeUserTransactionsInfo()">
+  <div class="userInfoWindow" role="dialog" aria-modal="true" aria-label="User transactions" cdkTrapFocus *ngIf="(currentUserInfo$ | async) as currentUserInfo" (click)="$event.stopPropagation()">
+    <div class="userInfoWindowHeader">
+      <app-avatar class="userInfoWindowHeaderAvatar" [name]="_textService.pullUsernameFromMail(currentUserInfo.email)" />
+      <p class="userInfoWindowHeaderUsername">{{_textService.pullUsernameFromMail(currentUserInfo.email)}}</p>
+      <p class="userInfoWindowHeaderBalance">€{{currentUserInfo.wallet.balance}}</p>
+      <button #closeUserInfoButton type="button" class="userInfoWindowClose" aria-label="Close user transactions" (click)="closeUserTransactionsInfo()">×</button>
+    </div>
+    <div class="userInfoWindowBody" *ngIf="(currentUserTransactionsInfo$ | async) as currentUserTransactionsInfo"
+         (scroll)="onScrollTransactionInfoHandler($event)">
+      <p class="usersEmpty" role="status" *ngIf="currentUserTransactionsInfoLoader">Loading transactions…</p>
+      <p class="usersEmpty" *ngIf="!currentUserTransactionsInfoLoader && !currentUserTransactionsInfo.length">No transactions yet.</p>
+      <div [cdkContextMenuTriggerFor]="transactionMenu" class="userTransaction {{getTransactionClassName(currentUserInfo.id, transaction)}}"
+           *ngFor="let transaction of currentUserTransactionsInfo">
+        <div class="transactionSvgContainer">
+          <svg-icon src="../../../assets/svg/transaction.svg" appCopyText="{{transaction.id}}" copyLabel="Copy transaction ID" class="transactionSvg" />
+        </div>
+        <p class="userInfoWindowBodyTransactionFrom" appCopyText="{{transaction.fromUserId}}" copyLabel="Copy sender ID">
+          From: {{transaction.fromUserId}}
+        </p>
+        <p class="userInfoWindowBodyTransactionTo" appCopyText="{{transaction.toUserId}}" copyLabel="Copy recipient ID">
+          To: {{transaction.toUserId}}
+        </p>
+        <p class="userInfoWindowBodyTransactionAmount">€{{transaction.amount}}</p>
+        <p class="userInfoWindowBodyTransactionDate">{{_dateService.getTimeAndDate(transaction.createdAt)}}</p>
+        <ng-template #transactionMenu>
+          <div cdkMenu class="fluxpay-context-menu" aria-label="Transaction actions">
+            <button type="button" cdkMenuItem (cdkMenuItemTriggered)="rollbackTransaction(transaction.id)">Rollback</button>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="usersPage">
+  <h1>Users</h1>
+  <div class="userSearch">
+    <svg-icon src="../../../assets/svg/search.svg" aria-hidden="true" />
+    <input aria-label="Search users" type="search" [ngModel]="searchText$ | async"
+           (ngModelChange)="searchText$.next($event)" placeholder="Search users" />
+  </div>
+  @let query = (searchText$ | async) ?? '';
+  @let users = (query ? (searchedUsers$ | async) : (users$ | async)) ?? [];
+  <section class="usersDirectory" aria-label="User directory">
+    @if (!_usersStateService.wasRequested) {
+      <span class="skeleton userPlaceholder" aria-hidden="true"></span>
+    } @else if (!users.length) {
+      <p class="usersEmpty">{{ query ? 'No users match your search.' : 'No users found.' }}</p>
+    } @else {
+      <ul class="directoryList" [@userListAnimation]="">
+        @for (user of users; track user.id) {
+          @let name = _textService.pullUsernameFromMail(user.email);
+          <li class="directoryRow">
+            <app-avatar class="directoryAvatar" [name]="name" />
+            <div class="directoryIdentity">
+              <button type="button" class="directoryName" (click)="onClickGetUserTransactionsInfoHandler(user.id)">{{name}}</button>
+              <p>{{user.userRole === 0 ? 'User' : 'Admin'}}</p>
+            </div>
+            <div class="directoryBalance"><span>Balance</span><strong>€{{user.wallet.balance}}</strong></div>
+            <button type="button" class="userStatusTrigger" [class.suspended]="user.userStatus === UserStatus.Suspended"
+                    [cdkMenuTriggerFor]="statusMenu" [disabled]="changingStatus().has(user.id)"
+                    [attr.aria-label]="'Status for ' + name + ': ' + (user.userStatus === UserStatus.Suspended ? 'Suspended' : 'Active')">
+              {{user.userStatus === UserStatus.Suspended ? 'Suspended' : 'Active'}}
+              <span aria-hidden="true"></span>
+            </button>
+            <ng-template #statusMenu>
+              <div cdkMenu class="userStatusMenu" aria-label="User status">
+                <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="user.userStatus === UserStatus.Active"
+                        (cdkMenuItemTriggered)="setUserStatus(user, UserStatus.Active)">Active</button>
+                <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="user.userStatus === UserStatus.Suspended"
+                        (cdkMenuItemTriggered)="setUserStatus(user, UserStatus.Suspended)">Suspended</button>
+              </div>
+            </ng-template>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

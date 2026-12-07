@@ -18,6 +18,7 @@ resources:
   requests:
     cpu: 100m
     memory: 256Mi
+    ephemeral-storage: 64Mi
   limits:
     cpu: "1"
     memory: 512Mi
@@ -56,6 +57,7 @@ ingress:
 
 # Public application settings. Put credential references in secretEnv.
 env:
+  FLUXPAY_BUILD_VERSION: "dev"
   ASPNETCORE_ENVIRONMENT: Kubernetes
 
 # Existing Secret names and keys in the Helm release namespace.
@@ -63,12 +65,12 @@ secretEnv:
   DatabaseConnectionString:
     name: connection-creds
     key: AuthDatabaseConnectionString
-  EVENT_TRIANGLE_AD_CLIENT_SECRET:
+  FLUXPAY_AD_CLIENT_SECRET:
     name: azure-ad-auth
-    key: EVENT_TRIANGLE_AD_CLIENT_SECRET
+    key: FLUXPAY_AD_CLIENT_SECRET
   RedisPassword:
-    name: connection-creds
-    key: RedisPassword
+    name: valkey-auth
+    key: password
 
 frontend:
   baseUrl: /

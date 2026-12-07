@@ -1,0 +1,143 @@
+@use "../../app.component.scss" as *;
+
+.depositPage {
+  width: min(100%, 650px);
+  padding: 36px clamp(16px, 3vw, 48px);
+}
+
+h1 { margin-bottom: 24px; font-size: 30px; font-weight: 700; }
+
+.depositForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: clamp(18px, 2.2vw, 30px);
+  border: 1px solid #e2e5ea;
+  border-radius: 14px;
+  background: white;
+  color: #20242c;
+}
+
+h2 { margin-bottom: 2px; font-size: 22px; font-weight: 700; }
+
+.depositField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+
+  label { font-size: 15px; font-weight: 700; }
+
+  .depositCardPicker, .depositAmount {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px solid #cbd2dc;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+    font-size: 17px;
+  }
+
+  .depositCardPicker:focus-visible, .depositAmount:focus-within { outline: 2px solid $purple; outline-offset: -2px; }
+}
+
+.depositAmount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+  }
+
+  span { color: #566170; font-size: 14px; font-weight: 700; }
+}
+
+.depositForm button[type="submit"] {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: $purple;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:enabled { background: $purple-hover-button; }
+  &:focus-visible { outline: 2px solid $purple; outline-offset: 3px; }
+  &:disabled { opacity: .65; cursor: wait; }
+}
+
+.depositHint {
+  color: #566170;
+  font-size: 14px;
+  line-height: 1.45;
+
+  a { color: $purple; font-weight: 700; }
+}
+
+.depositCardPicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled { cursor: default; color: #687382; }
+  &[aria-expanded='true'] { border-color: $purple; }
+}
+
+.depositCardChevron {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-right: 5px;
+  border: solid #566170;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.depositCardPicker[aria-expanded='true'] .depositCardChevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.depositCardMenu {
+  display: grid;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  max-height: 240px;
+  overflow: auto;
+  margin-block: 5px;
+  padding: 5px;
+  border: 1px solid #e2e5ea;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 6px 18px rgb(32 18 48 / 12%);
+
+  button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #20242c;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover, &[aria-checked='true'] { background: #f7effc; }
+    &:focus-visible { outline: 1px solid $purple; outline-offset: -1px; }
+    span { color: $purple; }
+  }
+}

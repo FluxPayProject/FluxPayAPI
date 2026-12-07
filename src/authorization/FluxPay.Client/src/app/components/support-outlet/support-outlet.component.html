@@ -1,0 +1,54 @@
+<div class="ticketPage">
+  <h1>Support</h1>
+  <div class="ticketLayout">
+    <section class="ticketList" aria-labelledby="support-list">
+      <h2 id="support-list" class="listLabel">Your tickets</h2>
+      @if (supportTickets$ | async; as supportTickets) {
+        @if (supportTickets.length) {
+          <div class="ticketList" [@supportTicketListAnimation]="">
+            @for (ticket of supportTickets; track ticket.id) {
+              <article class="ticketItem" [@supportTicketItemAnimation]="">
+                <div class="ticketHeader">
+                  <p class="ticketReference"><span>Transaction ID</span>{{ticket.transactionId}}</p>
+                  <p class="ticketStatus" [class.resolved]="ticket.ticketStatus !== 1">{{ticket.ticketStatus === 1 ? 'Open' : 'Resolved'}}</p>
+                </div>
+                <div class="ticketDetail">
+                  <h3>Description</h3>
+                  <p>{{ticket.ticketReason}}</p>
+                </div>
+                @if (ticket.ticketJustification) {
+                  <div class="ticketDetail ticketResponse">
+                    <h3>Response</h3>
+                    <p>{{ticket.ticketJustification}}</p>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        } @else if (_supportTicketStateService.wasRequested) {
+          <p class="listStatus">You have no support tickets yet.</p>
+        }
+      }
+      @if (!_supportTicketStateService.wasRequested) {
+        <span class="skeleton ticketLoading" aria-hidden="true"></span>
+      }
+      @if (ticketListLoaderAnimation) {
+        <p class="listStatus" role="status" [@ticketListLoaderAnimation]="">Loading more tickets…</p>
+      }
+    </section>
+    <form class="ticketComposer" [@rightBarAnimation]="" (ngSubmit)="onClickOpenSupportTicketHandler()">
+      <h2>New support ticket</h2>
+      <div class="ticketField">
+        <label for="support-transaction-id">Transaction ID</label>
+        <input id="support-transaction-id" name="transactionId" placeholder="Enter transaction ID" [(ngModel)]="transactionId">
+      </div>
+      <div class="ticketField">
+        <label for="support-reason">Describe the issue</label>
+        <textarea id="support-reason" name="ticketReason" placeholder="What happened?" [(ngModel)]="ticketReason"></textarea>
+      </div>
+      <button class="ticketButton" type="submit" [disabled]="submittingTicket()">
+        {{submittingTicket() ? 'Submitting' : 'Submit ticket'}}
+      </button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,219 @@
+@use "../../app.component.scss" as *;
+
+.userInfoWindowBackground {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(25 16 38 / 42%);
+}
+
+.userInfoWindow {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 800px);
+  max-height: min(80vh, 620px);
+  min-width: 0;
+  border: 1px solid #e2e5ea;
+  border-radius: 16px;
+  background: white;
+  color: #20242c;
+}
+
+.userInfoWindowHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #ede4f4;
+}
+
+.userInfoWindowHeaderAvatar { flex: 0 0 42px; height: 42px; }
+.userInfoWindowHeaderUsername { flex: 1; overflow-wrap: anywhere; font-size: 18px; font-weight: 700; }
+.userInfoWindowHeaderBalance { font-size: 17px; font-weight: 700; }
+
+.userInfoWindowClose {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #f4edf8;
+  color: #602181;
+  font-size: 24px;
+  cursor: pointer;
+
+  &:hover { background: #ecdef4; }
+  &:focus-visible { outline: 2px solid $purple; }
+}
+
+.userInfoWindowBody {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  padding: 16px 20px;
+}
+
+.userTransaction {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 9px;
+  background: #f5effa;
+  color: #432255;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+
+  &.userInfoWindowBodyTransactionToMe { background: #eef8f2; color: #206146; }
+  &.userInfoWindowBodyTransactionRolledBack { background: #fdf1f2; color: #94283b; }
+  [appCopyText] { cursor: pointer; }
+}
+
+.transactionSvg { display: block; width: 22px; height: 22px; }
+.userInfoWindowBodyTransactionAmount { font-weight: 700; }
+.userInfoWindowBodyTransactionDate { grid-column: 2 / -1; color: #566170; }
+
+@media (max-width: 540px) {
+  .userInfoWindowHeader {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 12px;
+  }
+  .userInfoWindowHeaderAvatar { grid-row: span 2; width: 42px; }
+  .userInfoWindowHeaderBalance { grid-column: 2; overflow-wrap: anywhere; }
+  .userInfoWindowClose { grid-column: 3; grid-row: 1 / span 2; }
+  .userInfoWindowBody { padding: 12px; }
+  .userTransaction { grid-template-columns: auto minmax(0, 1fr); }
+  .userInfoWindowBodyTransactionTo,
+  .userInfoWindowBodyTransactionAmount { grid-column: 2; }
+}
+
+.usersPage {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 940px);
+  padding: 32px clamp(16px, 3vw, 48px);
+  color: #20242c;
+
+  h1 { font-size: 30px; font-weight: 700; }
+}
+
+.userSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid #cbd2dc;
+  border-radius: 10px;
+  background: white;
+
+  &:focus-within { outline: 2px solid $purple; outline-offset: -2px; }
+  svg-icon { flex: 0 0 20px; height: 20px; stroke: #687382; }
+  input { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; outline: 0; font-size: 16px; }
+}
+
+.usersDirectory {
+  padding: 0 16px;
+  border: 1px solid #e2e5ea;
+  border-radius: 14px;
+  background: white;
+}
+
+.directoryList { margin: 0; padding: 0; }
+
+.directoryRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 73px;
+  padding: 12px 0;
+
+  & + & { border-top: 1px solid #edf0f3; }
+}
+
+.directoryAvatar { flex: 0 0 40px; height: 40px; font-size: 16px; }
+.directoryIdentity { flex: 1; min-width: 90px; }
+.directoryIdentity p, .directoryBalance span, .usersEmpty { color: #566170; font-size: 14px; }
+.directoryBalance { display: grid; gap: 4px; min-width: 70px; }
+.directoryBalance strong { font-size: 16px; font-weight: 700; }
+
+.directoryName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #602181;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &:hover { text-decoration: underline; }
+}
+
+.userStatusTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  min-width: 111px;
+  padding: 0 10px;
+  border: 1px solid #cee7dc;
+  border-radius: 8px;
+  background: #eef8f2;
+  color: #206146;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:enabled { background: #dff2e7; }
+  &:disabled { opacity: .65; cursor: wait; }
+  &:focus-visible { outline: 2px solid $purple; outline-offset: 2px; }
+  &.suspended { border-color: #efcdcf; background: #fdf1f2; color: #94283b; }
+  &.suspended:hover:enabled { background: #f9e3e6; }
+
+  span {
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+}
+
+.userStatusMenu {
+  display: grid;
+  gap: 4px;
+  min-width: 135px;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid #e2e5ea;
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 5px 16px rgb(32 18 48 / 12%);
+
+  button {
+    min-height: 36px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    background: white;
+    color: #20242c;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover, &[aria-checked='true'] { background: #f7effc; }
+    &:focus-visible { outline: 1px solid $purple; outline-offset: -1px; }
+  }
+}
+
+.usersEmpty { padding: 18px 0; }
+.userPlaceholder { min-height: 60px; margin: 12px 0; border-radius: 8px; }

@@ -1,0 +1,22 @@
+@use '../ticket-page';
+
+.ticketPage {
+  width: 100%;
+  padding-right: clamp(12px, 1.6vw, 28px);
+}
+
+@media (min-width: 871px) {
+  .ticketLayout {
+    --ticket-form-rail: 446px;
+    grid-template-columns: minmax(0, 1fr) calc(var(--ticket-form-rail) - clamp(12px, 1.6vw, 28px));
+    gap: 28px;
+  }
+}
+
+@media (min-width: 871px) and (max-width: 1880px) {
+  .ticketLayout { --ticket-form-rail: 380px; }
+}
+
+@media (min-width: 871px) and (max-width: 1670px) {
+  .ticketLayout { --ticket-form-rail: 300px; }
+}

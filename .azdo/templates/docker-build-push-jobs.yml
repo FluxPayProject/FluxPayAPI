@@ -4,7 +4,8 @@ parameters:
     type: string
 
   - name: solution
-    displayName: 'Solution file path'
+    displayName: 'Solution file path for SonarCloud'
+    default: ''
     type: string
 
   - name: buildConfiguration
@@ -34,12 +35,16 @@ parameters:
 
   - name: gitVersionVersion
     displayName: 'GitVersion version'
-    default: '6.x'
+    default: '7.0.x'
     type: string
 
   - name: sonarCloudEnabled
     type: boolean
     default: false
+
+  - name: sonarCoverageProjects
+    type: string
+    default: ''
 
   - name: sonarCloudServiceConnection
     type: string
@@ -55,30 +60,36 @@ jobs:
   - job: ${{ parameters.jobName }}
     displayName: ${{ parameters.jobName }}
     condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
     steps:
       - checkout: self
         fetchDepth: 0
         persistCredentials: false
 
-      - task: gitversion-setup@4.5.0
+      - task: gitversion-setup@5.0.0
         displayName: 'GitVersion Setup'
         condition: succeeded()
         inputs:
           versionSpec: ${{ parameters.gitVersionVersion }}
 
-      - task: gitversion-execute@4.5.0
+      - task: gitversion-execute@5.0.0
         name: version_step # step id used as a reference for output values
         displayName: Determine Version
         condition: succeeded()
 
       - bash: |
           set -euo pipefail
-          echo "##vso[build.updatebuildnumber]${SEM_VER}-${RUN_ID}"
+          version="${SEM_VER}-run.${RUN_ID}"
+          mkdir -p "$RELEASE_DIR"
+          printf '%s\n' "$version" > "$RELEASE_DIR/version.txt"
+          echo "##vso[build.updatebuildnumber]$version"
         displayName: 'Set Build Version'
         condition: succeeded()
         env:
           SEM_VER: $(version_step.SemVer)
           RUN_ID: $(Build.BuildId)
+          RELEASE_DIR: $(Pipeline.Workspace)/release
 
       - bash: |
           echo "Version: $SEM_VER"
@@ -91,36 +102,38 @@ jobs:
           COMMIT: $(Build.SourceVersion)
           SOURCE_BRANCH: $(Build.SourceBranch)
 
-      - task: DotNetCoreCLI@2
-        displayName: 'Dotnet restore'
-        condition: succeeded()
+      - task: Cache@2
+        displayName: Cache NuGet packages
         inputs:
-          command: 'restore'
-          projects: '${{ parameters.solution }}'
-          arguments: '--verbosity minimal'
-          nugetConfigPath: 'nuget.config'
+          key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+          restoreKeys: |
+            nuget | "$(Agent.OS)" | nuget.config
+          path: $(NUGET_PACKAGES)
 
       - ${{ if eq(parameters.sonarCloudEnabled, true) }}:
           - task: SonarCloudPrepare@4
-            condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
             inputs:
               SonarCloud: ${{ parameters.sonarCloudServiceConnection }}
-              organization: event-triangle
+              organization: fluxpayproject
               scannerMode: dotnet
-              projectKey: event-triangle-api
-              projectName: eventtriangleapi
+              projectKey: FluxPayProject_FluxPayAPI
+              projectName: FluxPayAPI
               extraProperties: |
                 sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/**/*.trx
                 sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/*opencover.xml
-                sonar.exclusions=**/Properties/**, **/bin/**, **/obj/**, **/Migrations/**
+                sonar.exclusions=**/Properties/**, **/bin/**, **/obj/**, **/Migrations/**, .deprecated/**
 
-      - task: DotNetCoreCLI@2
-        displayName: 'Build solution'
-        condition: succeeded()
-        inputs:
-          command: 'build'
-          projects: '${{ parameters.solution }}'
-          arguments: '-c ${{ parameters.buildConfiguration }} -p:Version=$(version_step.semVer) --no-restore'
+          - task: DotNetCoreCLI@2
+            displayName: 'Build solution'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+            inputs:
+              command: 'build'
+              projects: '${{ parameters.solution }}'
+              arguments: >-
+                --configuration ${{ parameters.buildConfiguration }}
+                --verbosity minimal
+                -p:Version=$(version_step.SemVer)
 
       - ${{ if eq(parameters.shouldRunUnitTests, true) }}:
           - task: DotNetCoreCLI@2
@@ -128,7 +141,11 @@ jobs:
             inputs:
               command: 'test'
               projects: '${{ parameters.unitTestsProjectPath }}'
-              arguments: '--no-build --configuration ${{ parameters.buildConfiguration }} --collect "Code Coverage"'
+              arguments: >-
+                --configuration ${{ parameters.buildConfiguration }}
+                --verbosity minimal
+                -p:Version=$(version_step.SemVer)
+                --collect "Code Coverage"
 
       - ${{ if eq(parameters.shouldRunIntegrationTests, true) }}:
           - task: DotNetCoreCLI@2
@@ -136,15 +153,31 @@ jobs:
             inputs:
               command: 'test'
               projects: '${{ parameters.integrationTestsProjectPath }}'
-              arguments: '--no-build --configuration ${{ parameters.buildConfiguration }} --collect "Code Coverage"'
+              arguments: >-
+                --configuration ${{ parameters.buildConfiguration }}
+                --verbosity minimal
+                -p:Version=$(version_step.SemVer)
+                --collect "Code Coverage"
+
+      - ${{ if and(eq(parameters.sonarCloudEnabled, true), ne(parameters.sonarCoverageProjects, '')) }}:
+          - task: DotNetCoreCLI@2
+            displayName: 'Collect unit test coverage for SonarCloud'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+            inputs:
+              command: 'test'
+              projects: ${{ parameters.sonarCoverageProjects }}
+              arguments: >-
+                --configuration ${{ parameters.buildConfiguration }}
+                --no-build
+                --collect "XPlat Code Coverage;Format=opencover"
 
       - ${{ if eq(parameters.sonarCloudEnabled, true) }}:
           - task: SonarCloudAnalyze@4
-            condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
             inputs: {}
 
           - task: SonarCloudPublish@4
-            condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
             inputs:
               pollingTimeoutSec: "300"
 
@@ -157,9 +190,25 @@ jobs:
       # The shared build script publishes with buildx --push using this login.
       - bash: |
           set -euo pipefail
-          bash "$SCRIPT_FILE" "${SEM_VER}-${RUN_ID}"
+          case "$SOURCE_BRANCH" in
+            refs/heads/main|refs/tags/v*)
+              export DOCKER_PUBLISH_LATEST=true DOCKER_CACHE_TAG=buildcache-v2-release
+              ;;
+            *) export DOCKER_PUBLISH_LATEST=false ;;
+          esac
+          if [[ "$BUILD_REASON" == PullRequest ]]; then
+            export DOCKER_PUBLISH_LATEST=false DOCKER_CACHE_TAG=buildcache-v2-pr
+          fi
+          bash "$SCRIPT_FILE" "$(cat "$RELEASE_DIR/version.txt")"
+          jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$DOCKER_METADATA_FILE" > "$RELEASE_DIR/image.digest"
         displayName: 'Docker Build and Push'
         env:
           SCRIPT_FILE: ${{ parameters.scriptFile }}
-          SEM_VER: $(version_step.SemVer)
-          RUN_ID: $(Build.BuildId)
+          RELEASE_DIR: $(Pipeline.Workspace)/release
+          SOURCE_BRANCH: $(Build.SourceBranch)
+          BUILD_REASON: $(Build.Reason)
+          DOCKER_METADATA_FILE: $(Agent.TempDirectory)/fluxpay-image-metadata.json
+
+      - publish: $(Pipeline.Workspace)/release
+        artifact: release
+        displayName: Publish release metadata

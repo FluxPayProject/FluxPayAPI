@@ -21,6 +21,7 @@ resources:
   requests:
     cpu: 100m
     memory: 256Mi
+    ephemeral-storage: 64Mi
   limits:
     cpu: "1"
     memory: 512Mi
@@ -59,6 +60,7 @@ ingress:
 
 # Public application settings. Put credential references in secretEnv.
 env:
+  FLUXPAY_BUILD_VERSION: "dev"
   ASPNETCORE_ENVIRONMENT: Kubernetes
 
 # Existing Secret names and keys in the Helm release namespace.
