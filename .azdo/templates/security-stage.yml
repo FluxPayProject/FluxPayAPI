@@ -101,7 +101,10 @@ stages:
               type: filesystem
               target: '$(Build.SourcesDirectory)'
               scanners: vuln,misconfig
-              options: --misconfig-scanners dockerfile,helm,kubernetes,terraform --include-non-failures --exit-code 0
+              options: >-
+                --misconfig-scanners dockerfile,helm,kubernetes,terraform
+                --include-non-failures --exit-code 0
+                --skip-dirs "$(Build.SourcesDirectory)/.deprecated"
               ignoreScanErrors: false
 
           - bash: |
