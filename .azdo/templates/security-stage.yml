@@ -158,9 +158,12 @@ stages:
               failOnIssues: false
               monitorWhen: never
 
+          - bash: npm ci --ignore-scripts --include=dev
+            displayName: Install npm dependencies for Snyk
+            workingDirectory: '$(Build.SourcesDirectory)/src/authorization/FluxPay.Client'
+
           - task: SnykSecurityScan@1.12.4
             displayName: Scan npm dependencies in FluxPay.Client
-            condition: succeededOrFailed()
             inputs:
               serviceConnectionEndpoint: Snyk_Service_Connection
               testType: app
