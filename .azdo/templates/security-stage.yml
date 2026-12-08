@@ -11,6 +11,8 @@ stages:
     displayName: Security
     dependsOn: []
     condition: and(succeeded(), ${{ eq(parameters.runSecurity, true) }}, ne(variables['System.PullRequest.IsFork'], 'True'))
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
     jobs:
       - job: SonarCloud
         displayName: SonarCloud analysis
@@ -18,6 +20,14 @@ stages:
           - checkout: self
             fetchDepth: 0
             persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
 
           - task: SonarCloudPrepare@4.4.1
             inputs:
@@ -61,6 +71,14 @@ stages:
         steps:
           - checkout: self
             persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
 
           - task: UseDotNet@2
             displayName: Use .NET 10 SDK
