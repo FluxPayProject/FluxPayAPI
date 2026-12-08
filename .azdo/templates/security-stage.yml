@@ -75,7 +75,7 @@ stages:
               projects: '${{ parameters.solution }}'
               arguments: --use-lock-file
 
-          - task: trivy@2
+          - task: trivy@2.7.101
             name: TrivyScan
             displayName: Scan repository with Trivy
             inputs:
