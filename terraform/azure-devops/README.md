@@ -96,13 +96,46 @@ Manage the SonarQube Cloud project and its
 [quality gate](../sonarcloud/README.md) in the dedicated Terraform root.
 
 Apply the SonarQube Cloud Terraform configuration to disable Automatic Analysis
-before running Build Auth with the scanner enabled. Build Auth runs SonarCloud
-analysis on `develop`.
+before running Build Auth with the scanner enabled. The Security stage is
+enabled by default in Build Auth on `main`, `develop`, and `v*` tags.
 
 For the Build Auth service connection, set `TF_VAR_manage_sonarcloud=true`
 and supply `TF_VAR_sonarcloud_token` when applying this Azure DevOps root.
 Keep management enabled once Terraform manages the connection.
 The connection is protected by `prevent_destroy`.
+
+## Trivy
+
+Terraform installs the Aqua Trivy extension at the organization level. The
+Build Auth Security stage scans the checked-out repository for dependency
+vulnerabilities and misconfigurations in Dockerfiles, Helm charts, Kubernetes
+manifests, and Terraform. It generates NuGet lock files during restore and skips
+`.deprecated`. This job covers repository files. Scanning built images or live
+Kubernetes workloads requires a separate job.
+
+Download the full JSON from the build run's `trivy-report` artifact. Findings
+produce a warning. Scanner execution errors fail the Trivy job.
+
+## Snyk Open Source
+
+Supply a UUID-format Snyk API token through `TF_VAR_snyk_token` in the protected
+environment before applying this root. Terraform installs the Snyk Security Scan extension, creates
+`Snyk_Service_Connection`, and authorizes Build Auth to use it. The connection is
+protected by `prevent_destroy`.
+
+Open **Snyk Report** on the Build Auth run to view project-level findings for
+`FluxPayAPI.sln` and `FluxPay.Client`. The scans include transitive dependencies
+and npm dev dependencies. Findings are report-only and Snyk Monitor is disabled.
+
+To reproduce the scans locally, authenticate Snyk CLI and run from the repository root:
+
+```bash
+dotnet restore FluxPayAPI.sln
+snyk test --file=FluxPayAPI.sln --json-file-output=/tmp/fluxpay-snyk-nuget.json
+(cd src/authorization/FluxPay.Client && snyk test --file=package.json --dev --json-file-output=/tmp/fluxpay-snyk-npm.json)
+```
+
+Snyk CLI writes the JSON report and returns exit code `1` when it finds issues.
 
 ## Reference
 

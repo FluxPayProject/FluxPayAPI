@@ -86,13 +86,16 @@ flowchart LR
 
 ## Security
 
-- **Trivy image CVE scans:** **TODO**
-- **Trivy Operator for Kubernetes vulnerability reports:** **TODO**
-- **Snyk scans and FluxPay project dashboard:** **TODO**. [Snyk dashboard sign-in](https://app.snyk.io/)
+The Build Auth **Security** stage runs by default on `main`, `develop`, and `v*`
+tags. It runs three independent jobs. [Pipeline template](.azdo/templates/security-stage.yml)
+
+- **SonarCloud** analyzes the .NET solution and imports Sender and Consumer unit-test coverage. View code findings and the Quality Gate in the [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI).
+- **Trivy** scans repository dependencies, Dockerfiles, Helm charts, Kubernetes manifests, and Terraform. It skips `.deprecated`, logs findings as a warning, and publishes the full JSON as the `trivy-report` pipeline artifact. [Trivy setup and scope](terraform/azure-devops/README.md#trivy)
+- **Snyk Open Source** scans NuGet dependencies in `FluxPayAPI.sln` and npm dependencies in `FluxPay.Client`, including npm dev dependencies. View findings in the run's **Snyk Report** tab. [Setup and local scans](terraform/azure-devops/README.md#snyk-open-source)
 
 ## Technical debt management
 
-- **SonarCloud** runs in the Authorization pipeline on `main` and analyzes the full solution. Terraform defines and assigns the project quality gate. It requires A ratings for reliability, security, and maintainability on new code, at most 3% duplicated lines, and review of every new security hotspot. [Terraform setup](terraform/sonarcloud/README.md) · [Quality gate](terraform/sonarcloud/quality-gate.tf)
+- **SonarCloud Quality Gate** requires A ratings for reliability, security, and maintainability on new code, at most 3% duplicated lines, and review of every new security hotspot. Terraform defines and assigns the gate. [Terraform setup](terraform/sonarcloud/README.md) · [Quality gate](terraform/sonarcloud/quality-gate.tf)
 - **Renovate** opens dependency upgrade PRs against `develop`, including GitHub Actions updates. Related Angular and UI packages are grouped so they can be tested together. [Repository configuration](renovate.json) · [Renovate dashboard](https://developer.mend.io/github/FluxPayProject)
 
 ## Monitoring and observability

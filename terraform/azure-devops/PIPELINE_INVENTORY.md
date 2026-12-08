@@ -40,7 +40,8 @@ GitOps commit if a push races with another run.
 
 - Build publishes the image and chart on `main`, `develop`, and `v*` tags.
   Only builds from `develop` update `fluxcd-repository/master`.
-  Build Auth runs SonarCloud analysis on `develop`.
+  Build Auth enables the Security stage by default with SonarCloud, Trivy, and
+  Snyk Open Source. [Scanner configuration and reports](README.md#sonarcloud)
 - PR Validation runs on same-repository PRs targeting `main` or `develop`.
   Its CI credentials allow publication, so only use it for trusted
   contributors. Fork triggers and secret sharing are disabled.

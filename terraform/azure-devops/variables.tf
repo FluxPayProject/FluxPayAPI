@@ -142,6 +142,18 @@ variable "sonarcloud_token" {
   default     = null
 }
 
+variable "snyk_token" {
+  description = "Snyk API token supplied through TF_VAR_snyk_token."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.snyk_token))
+    error_message = "Supply a UUID-format Snyk API token through TF_VAR_snyk_token."
+  }
+}
+
 variable "cloudflare_api_key" {
   description = "Cloudflare API key consumed by the Cloudflare DNS pipeline."
   type        = string

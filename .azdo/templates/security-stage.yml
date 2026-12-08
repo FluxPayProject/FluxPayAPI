@@ -120,3 +120,53 @@ stages:
           - publish: $(TrivyScan.jsonReport)
             artifact: trivy-report
             displayName: Publish Trivy JSON report
+
+      - job: Snyk
+        displayName: Snyk Open Source dependency scans
+        steps:
+          - checkout: self
+            persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
+
+          - task: UseDotNet@2
+            displayName: Use .NET 10 SDK
+            inputs:
+              version: '10.0.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore NuGet dependencies for Snyk
+            inputs:
+              command: custom
+              custom: restore
+              projects: '${{ parameters.solution }}'
+
+          - task: SnykSecurityScan@1.12.4
+            displayName: Scan NuGet dependencies
+            inputs:
+              serviceConnectionEndpoint: Snyk_Service_Connection
+              testType: app
+              testDirectory: '$(Build.SourcesDirectory)'
+              targetFile: FluxPayAPI.sln
+              distributionChannel: '1.1309.1'
+              failOnIssues: false
+              monitorWhen: never
+
+          - task: SnykSecurityScan@1.12.4
+            displayName: Scan npm dependencies in FluxPay.Client
+            condition: succeededOrFailed()
+            inputs:
+              serviceConnectionEndpoint: Snyk_Service_Connection
+              testType: app
+              testDirectory: '$(Build.SourcesDirectory)/src/authorization/FluxPay.Client'
+              targetFile: package.json
+              additionalArguments: '--dev'
+              distributionChannel: '1.1309.1'
+              failOnIssues: false
+              monitorWhen: never

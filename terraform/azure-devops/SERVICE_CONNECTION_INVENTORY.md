@@ -10,8 +10,10 @@ from Terraform resources, not hard-coded imports.
   Build and three PR Validation pipelines.
 - `Azure_Connection`: Azure service-principal credentials. Maintained infrastructure
   pipelines currently use the Azure credential variable group instead.
-- `SonarCloud_Service_Connection`: optional token authentication, used only by
-  Build Auth on `main`. Terraform can manage this connection.
+- `SonarCloud_Service_Connection`: token authentication for the SonarCloud job
+  in Build Auth. Terraform can manage this connection.
+- `Snyk_Service_Connection`: Snyk API token authentication, authorized only for
+  Build Auth.
 
 List actual connections from the repository root without exporting secrets:
 

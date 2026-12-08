@@ -197,6 +197,13 @@ resource "azuredevops_pipeline_authorization" "sonarcloud" {
   pipeline_id = azuredevops_build_definition.pipeline["build_auth"].id
 }
 
+resource "azuredevops_pipeline_authorization" "snyk" {
+  project_id  = var.project_id
+  resource_id = azuredevops_serviceendpoint_snyk.snyk.id
+  type        = "endpoint"
+  pipeline_id = azuredevops_build_definition.pipeline["build_auth"].id
+}
+
 resource "azuredevops_pipeline_authorization" "variable_group" {
   for_each = local.variable_group_pipeline_authorizations
 
