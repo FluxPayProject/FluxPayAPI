@@ -19,6 +19,10 @@ spec:
         checksum/frontend: {{ pick .Values.frontend "baseUrl" | toJson | sha256sum | quote }}
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -47,13 +51,11 @@ spec:
           image: {{ $image | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
-            runAsNonRoot: true
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
-            seccompProfile:
-              type: RuntimeDefault
           ports:
             - name: http
               containerPort: {{ .Values.ports.http.containerPort }}
@@ -88,11 +90,15 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
             - name: frontend-config
               mountPath: /app/wwwroot/assets/config/config.json
               subPath: config.json
               readOnly: true
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: frontend-config
           configMap:
             name: {{ printf "%s-frontend" $name | quote }}
