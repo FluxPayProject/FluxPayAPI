@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - Unreleased
+
+- FP-32 — Add an independent Security stage to Azure DevOps
+- FP-33 — Move SonarCloud analysis into Security
+- FP-34 — Add Trivy scanning to Security
+- FP-35 — Add Snyk dependency scanning to Security
+- FP-36 — Deploy Trivy Operator to AKS through Flux
+- FP-37 — Run the security pilot and capture the results
+- FP-38 — Triage pilot findings and create remediation cards
+
 ## [2.0.0] - 07-Dec-2026
 
 - FP-1 — Implement one-click deployment
