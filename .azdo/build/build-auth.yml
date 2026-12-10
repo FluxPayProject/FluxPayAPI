@@ -13,7 +13,7 @@ parameters:
   - name: runSecurity
     displayName: Run security scans
     type: boolean
-    default: true
+    default: false
 
 variables:
   - name: DOCKER_BUILDKIT

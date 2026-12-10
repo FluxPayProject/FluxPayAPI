@@ -86,8 +86,9 @@ flowchart LR
 
 ## Security
 
-The Build Auth **Security** stage runs by default on `main`, `develop`, and `v*`
-tags. It runs three independent jobs. [Pipeline template](.azdo/templates/security-stage.yml)
+The Build Auth **Security** stage is off by default. Select **Run security scans**
+(`runSecurity`) when manually queuing Build Auth to run the three independent jobs.
+[Pipeline template](.azdo/templates/security-stage.yml)
 
 - **SonarCloud** analyzes the .NET solution and imports Sender and Consumer unit-test coverage. View code findings and the Quality Gate in the [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI).
 - **Trivy** scans repository dependencies, Dockerfiles, Helm charts, Kubernetes manifests, and Terraform. It skips `.deprecated`, logs findings as a warning, and publishes the full JSON as the `trivy-report` pipeline artifact. [Trivy setup and scope](terraform/azure-devops/README.md#trivy)

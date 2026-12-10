@@ -96,8 +96,9 @@ Manage the SonarQube Cloud project and its
 [quality gate](../sonarcloud/README.md) in the dedicated Terraform root.
 
 Apply the SonarQube Cloud Terraform configuration to disable Automatic Analysis
-before running Build Auth with the scanner enabled. The Security stage is
-enabled by default in Build Auth on `main`, `develop`, and `v*` tags.
+before running Build Auth with the scanner enabled. To opt in to the Security
+stage, select **Run security scans** (`runSecurity`) when manually queuing the
+pipeline.
 
 For the Build Auth service connection, set `TF_VAR_manage_sonarcloud=true`
 and supply `TF_VAR_sonarcloud_token` when applying this Azure DevOps root.
