@@ -6,6 +6,8 @@ resource "azurerm_kubernetes_cluster" "aks" {
   dns_prefix          = var.aks_name
   node_resource_group = var.aks_node_resource_group_name
 
+  role_based_access_control_enabled = true
+
   default_node_pool {
     name                        = "systempool"
     node_count                  = var.system_node_count

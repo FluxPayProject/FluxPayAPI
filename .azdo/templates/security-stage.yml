@@ -1,0 +1,175 @@
+parameters:
+  - name: solution
+    type: string
+
+  - name: runSecurity
+    type: boolean
+    default: false
+
+stages:
+  - stage: Security
+    displayName: Security
+    dependsOn: []
+    condition: and(succeeded(), ${{ eq(parameters.runSecurity, true) }}, ne(variables['System.PullRequest.IsFork'], 'True'))
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+    jobs:
+      - job: SonarCloud
+        displayName: SonarCloud analysis
+        steps:
+          - checkout: self
+            fetchDepth: 0
+            persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
+
+          - task: SonarCloudPrepare@5.0.0
+            inputs:
+              SonarCloud: SonarCloud_Service_Connection
+              organization: fluxpayproject
+              scannerMode: dotnet
+              projectKey: FluxPayProject_FluxPayAPI
+              projectName: FluxPayAPI
+              extraProperties: |
+                sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/**/*.trx
+                sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/*opencover.xml
+                sonar.exclusions=**/Properties/**, **/bin/**, **/obj/**, **/Migrations/**, .deprecated/**
+
+          - task: DotNetCoreCLI@2
+            displayName: Build solution for SonarCloud
+            inputs:
+              command: build
+              projects: '${{ parameters.solution }}'
+              arguments: --configuration Release --verbosity minimal
+
+          - task: DotNetCoreCLI@2
+            displayName: Collect Sender and Consumer unit test coverage
+            inputs:
+              command: test
+              projects: |
+                src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj
+                src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj
+              arguments: >-
+                --configuration Release
+                --no-build
+                --collect "XPlat Code Coverage;Format=opencover"
+
+          - task: SonarCloudAnalyze@5.0.0
+
+          - task: SonarCloudPublish@5.0.0
+            inputs:
+              pollingTimeoutSec: '300'
+
+      - job: Trivy
+        displayName: Trivy repository scan
+        steps:
+          - checkout: self
+            persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
+
+          - task: UseDotNet@2
+            displayName: Use .NET 10 SDK
+            inputs:
+              version: '10.0.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore NuGet dependencies and generate lock files
+            inputs:
+              command: custom
+              custom: restore
+              projects: '${{ parameters.solution }}'
+              arguments: --use-lock-file
+
+          - task: trivy@2.7.101
+            name: TrivyScan
+            displayName: Scan repository with Trivy
+            inputs:
+              version: '0.76.2'
+              type: filesystem
+              target: '$(Build.SourcesDirectory)'
+              scanners: vuln,misconfig
+              options: >-
+                --misconfig-scanners dockerfile,helm,kubernetes,terraform
+                --include-non-failures --exit-code 0
+                --skip-dirs "$(Build.SourcesDirectory)/.deprecated"
+              ignoreScanErrors: false
+
+          - bash: |
+              set -euo pipefail
+              findings="$(jq -e '[.Results[]? | .Vulnerabilities[]?, (.Misconfigurations[]? | select(.Status == "FAIL"))] | length' "$REPORT_PATH")"
+              if (( findings > 0 )); then
+                echo "##vso[task.logissue type=warning]Trivy reported $findings findings. See the trivy-report artifact."
+              fi
+            displayName: Summarize Trivy findings
+            env:
+              REPORT_PATH: $(TrivyScan.jsonReport)
+
+          - publish: $(TrivyScan.jsonReport)
+            artifact: trivy-report
+            displayName: Publish Trivy JSON report
+
+      - job: Snyk
+        displayName: Snyk Open Source dependency scans
+        steps:
+          - checkout: self
+            persistCredentials: false
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
+
+          - task: UseDotNet@2
+            displayName: Use .NET 10 SDK
+            inputs:
+              version: '10.0.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore NuGet dependencies for Snyk
+            inputs:
+              command: custom
+              custom: restore
+              projects: '${{ parameters.solution }}'
+
+          - task: SnykSecurityScan@1.12.4
+            displayName: Scan NuGet dependencies
+            inputs:
+              serviceConnectionEndpoint: Snyk_Service_Connection
+              testType: app
+              testDirectory: '$(Build.SourcesDirectory)'
+              targetFile: FluxPayAPI.sln
+              distributionChannel: '1.1309.1'
+              failOnIssues: false
+              monitorWhen: never
+
+          - bash: npm ci --ignore-scripts --include=dev
+            displayName: Install npm dependencies for Snyk
+            workingDirectory: '$(Build.SourcesDirectory)/src/authorization/FluxPay.Client'
+
+          - task: SnykSecurityScan@1.12.4
+            displayName: Scan npm dependencies in FluxPay.Client
+            inputs:
+              serviceConnectionEndpoint: Snyk_Service_Connection
+              testType: app
+              testDirectory: '$(Build.SourcesDirectory)/src/authorization/FluxPay.Client'
+              targetFile: package.json
+              additionalArguments: '--dev'
+              distributionChannel: '1.1309.1'
+              failOnIssues: false
+              monitorWhen: never

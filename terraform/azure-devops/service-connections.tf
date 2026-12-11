@@ -48,6 +48,20 @@ resource "azuredevops_serviceendpoint_sonarcloud" "sonarcloud" {
   }
 }
 
+resource "azuredevops_serviceendpoint_snyk" "snyk" {
+  project_id            = var.project_id
+  service_endpoint_name = "Snyk_Service_Connection"
+  description           = "Snyk Open Source dependency scans for Build Auth."
+  server_url            = "https://api.snyk.io/"
+  api_token             = var.snyk_token
+
+  depends_on = [azuredevops_extension.snyk]
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "azuredevops_serviceendpoint_azurerm" "azure" {
   project_id                             = var.project_id
   service_endpoint_name                  = "Azure_Connection"

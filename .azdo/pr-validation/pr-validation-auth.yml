@@ -63,13 +63,12 @@ stages:
       stageName: 'PR_Validation_${{ variables.appName }}'
       docker:
         jobName: 'PR_Validation_${{ variables.appName }}'
+        solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
         buildConfiguration: 'Release'
         # Auth currently has no unit test cases.
         shouldRunUnitTests: false
         shouldRunIntegrationTests: true
         integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj'
-        sonarCloudEnabled: false
-        sonarCloudServiceConnection: 'SonarCloud_Service_Connection'
         scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh"
         dockerServiceConnection: "Docker_Hub_Connection"
   - template: ../templates/helm-publish-stage.yml
