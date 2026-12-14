@@ -101,7 +101,7 @@ The Build Auth **Security** stage is off by default. Select **Run security scans
 
 ## Monitoring and observability
 
-**TODO**
+The [dev AKS metrics design](docs/monitoring/README.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
 
 ## Technology stack
 
