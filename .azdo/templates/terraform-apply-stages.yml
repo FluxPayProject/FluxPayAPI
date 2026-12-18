@@ -79,7 +79,7 @@ stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
     dependsOn: ${{ parameters.dependsOn }}
-    condition: and(succeeded('${{ parameters.condition }}'), ${{ parameters.additionalCondition }})
+    #condition: and(succeeded('${{ parameters.condition }}'), ${{ parameters.additionalCondition }})
     jobs:
       - deployment: ${{ parameters.stageName }}
         displayName: ${{ parameters.stageName }}
