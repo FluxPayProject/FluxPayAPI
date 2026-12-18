@@ -179,6 +179,13 @@ resource "azuredevops_pipeline_authorization" "fluxcd_azure" {
   pipeline_id = azuredevops_build_definition.pipeline["fluxcd_ansible"].id
 }
 
+resource "azuredevops_pipeline_authorization" "cloudflare_azure" {
+  project_id  = var.project_id
+  resource_id = azuredevops_serviceendpoint_azurerm.azure.id
+  type        = "endpoint"
+  pipeline_id = azuredevops_build_definition.pipeline["cloudflare_dns"].id
+}
+
 resource "azuredevops_pipeline_authorization" "docker_hub" {
   for_each = local.release_pipelines
 

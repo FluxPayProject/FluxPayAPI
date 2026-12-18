@@ -1,9 +1,13 @@
 # Cloudflare DNS Terraform
 
-The dev root `environments/dev` manages the `A` record
-`fluxpay.razumovsky.me` in the existing Cloudflare zone. `traefik_public_ip`
-defaults to the address in `variables.tf`. Set it to the current IPv4 of the
-Traefik LoadBalancer when running Terraform locally.
+The dev root `environments/dev` manages the following A records in the existing Cloudflare zone.
+
+- `fluxpay.razumovsky.me`
+- `fluxpay-grafana.razumovsky.me`
+- `fluxpay-prometheus.razumovsky.me`
+- `fluxpay-alertmanager.razumovsky.me`
+
+Set `traefik_public_ip` to the current public IPv4 of the Traefik LoadBalancer when running Terraform locally. Creation and updates require this value. Destroy can remove existing records after AKS has already been deleted.
 
 ## Run locally
 
@@ -52,8 +56,10 @@ terraform import cloudflare_dns_record.application '<zone-id>/<dns-record-id>'
 ## Pipeline
 
 Successful **FluxCD Ansible** runs from `develop` trigger **Cloudflare DNS**.
-Terraform plans and applies the A record using the Traefik IPv4 published by
-that Ansible run. The Cloudflare token comes from `Cloudflare_API_Key`.
+Bootstrap waits for Traefik's public IP before completing. The DNS pipeline
+connects to AKS with `Azure_Connection` and independently obtains the current
+public IPv4 using `traefik_ip.py`. The script writes `traefik.auto.tfvars.json`
+for Terraform Plan and fails if no valid public address is available.
+The Cloudflare token comes from `Cloudflare_API_Key`.
 
-PRs to `main` run a plan, and qualifying runs from `main` can apply. These runs
-use the default address from `variables.tf`.
+Standalone runs use the same AKS lookup. PRs to `main` run a plan, and qualifying runs from `main` can apply.

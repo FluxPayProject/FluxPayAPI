@@ -23,7 +23,7 @@ apply stages use the `dev` environment and honor any checks configured there.
 
 ## Deployment flow
 
-![Deployment flow on develop from Terraform plan and apply through Flux bootstrap, Traefik readiness, artifact transfer, and the Cloudflare DNS update.](../img/one-click-deployment-detailed.drawio.svg)
+![Deployment flow on develop from Terraform plan and apply through Flux bootstrap, Traefik readiness, and the Cloudflare DNS update.](../img/one-click-deployment-detailed.drawio.svg)
 
 - **Azure → FluxCD.** Azure Terraform records `rg_name` and `aks_name` in
   `azure.tfstate`. The completion trigger starts bootstrap, which uses its own
@@ -32,20 +32,20 @@ apply stages use the `dev` environment and honor any checks configured there.
   [Terraform outputs](infrastructure/environments/dev/outputs.tf) · [Bootstrap pipeline](../.azdo/infrastructure/fluxcd-ansible.yml)
 - **Ingress → Cloudflare.** Bootstrap waits up to five minutes for the Traefik
   Service in the `traefik` namespace and up to five more for its LoadBalancer IP. It
-  validates the IPv4 and publishes `traefik_public_ip` in `traefik.auto.tfvars.json`.
-  Cloudflare downloads the `traefik-ingress` artifact from the triggering run
-  before planning and saves state separately in `cloudflare-dev.tfstate`.
-  [Readiness check](../.azdo/infrastructure/provision_fluxcd.py) · [DNS pipeline](../.azdo/infrastructure/terraform-dns.yml)
+  validates the IPv4 before completing. Cloudflare DNS then connects to AKS
+  independently using `Azure_Connection`, waits for the public IPv4, and writes
+  `traefik.auto.tfvars.json` before Terraform Plan. Failure to retrieve a public
+  IP stops the pipeline. DNS state is saved separately in `cloudflare-dev.tfstate`.
+  [Readiness check](../.azdo/infrastructure/traefik_ip.py) · [DNS pipeline](../.azdo/infrastructure/terraform-dns.yml)
 
 ## Verify and retry
 
-After **Cloudflare_Apply** succeeds, confirm the A record resolves to the IPv4
-in `traefik-ingress` and open [FluxPay over HTTPS](https://fluxpay.razumovsky.me/app/transactions).
+After **Cloudflare_Apply** succeeds, confirm the A record resolves to the current
+public IP of `service/traefik` and open [FluxPay over HTTPS](https://fluxpay.razumovsky.me/app/transactions).
 If HTTPS is still unavailable, check the Flux `fluxpay` Kustomization and the
 cert-manager certificate. [Platform validation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md#validation)
 
 If bootstrap fails or Traefik times out, fix the cause and rerun **FluxCD Ansible**
-on `develop` against the existing AKS cluster. To refresh the DNS plan using the
-live IP, rerun bootstrap so it publishes a fresh artifact and triggers
-**Cloudflare DNS**. Standalone `main` runs of **Cloudflare DNS** use the IP from
-the Terraform variable default.
+on `develop` against the existing AKS cluster. To refresh DNS using the live IP,
+run **Cloudflare DNS** directly. Both standalone and completion-triggered DNS
+runs query AKS before planning.

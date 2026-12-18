@@ -54,11 +54,6 @@ steps:
       inlineScript: |
         exec python3 "$(Pipeline.Workspace)/s/fluxpay/.azdo/infrastructure/provision_fluxcd.py"
     env:
-      INGRESS_ARTIFACT: $(Build.ArtifactStagingDirectory)/traefik.auto.tfvars.json
       AKS_RESOURCE_GROUP: $(aksResourceGroup)
       AKS_CLUSTER_NAME: $(aksClusterName)
       ANSIBLE_VAULT_PASSWORD: $(ANSIBLE_VAULT_PASSWORD)
-
-  - publish: $(Build.ArtifactStagingDirectory)/traefik.auto.tfvars.json
-    artifact: traefik-ingress
-    displayName: Publish Traefik IP

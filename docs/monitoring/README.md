@@ -622,7 +622,7 @@ The available-replica alert detects an existing Deployment with zero available p
 
 ## Alertmanager and notifications
 
-**Prometheus** decides whether a rule is firing. **Alertmanager** receives firing alerts. For dev, open [Alertmanager](https://alertmanager.razumovsky.me) and view active alerts by severity or team. The chart's default `null` receiver allows alerts to appear in the UI without sending external notifications. Give Alertmanager a small 2 GiB PVC using `managed-csi` for state and silences during restarts. External receivers can be configured later if needed. [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)
+**Prometheus** decides whether a rule is firing. **Alertmanager** receives firing alerts. For dev, open [Alertmanager](https://fluxpay-alertmanager.razumovsky.me) and view active alerts by severity or team. The chart's default `null` receiver allows alerts to appear in the UI without sending external notifications. Give Alertmanager a small 2 GiB PVC using `managed-csi` for state and silences during restarts. External receivers can be configured later if needed. [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)
 
 `Watchdog` is a built-in alert that fires all the time, like a regular “still alive” message. To use it as a heartbeat, send it to an external checker and have that checker report when the messages stop. A full AKS outage can take down Prometheus and Alertmanager together, so the check must run elsewhere. A **silence** temporarily mutes matching alerts, for example during maintenance. **Inhibition** mutes related symptoms while a known cause is already firing.
 

@@ -1,11 +1,11 @@
-"""Install FluxCD and publish the IPv4 address of the Traefik LoadBalancer."""
+"""Install FluxCD and wait for the public IPv4 address of the Traefik LoadBalancer."""
 
-import ipaddress
-import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+
+from traefik_ip import wait_for_traefik_ip
 
 
 def main():
@@ -15,7 +15,6 @@ def main():
         raise SystemExit("Set ANSIBLE_VAULT_PASSWORD in FluxCD_Ansible_Vault")
 
     cluster = env["AKS_CLUSTER_NAME"]
-    artifact = Path(env["INGRESS_ARTIFACT"])
 
     with tempfile.TemporaryDirectory() as directory:
         kubeconfig = Path(directory) / "kubeconfig"
@@ -44,30 +43,7 @@ def main():
             check=True,
         )
 
-        kubectl = ["kubectl", "-n", "traefik"]
-        subprocess.run(
-            [*kubectl, "wait", "--for=create", "service/traefik", "--timeout=5m"],
-            env=env,
-            check=True,
-        )
-        subprocess.run(
-            [
-                *kubectl, "wait", "--for=jsonpath={.status.loadBalancer.ingress[*].ip}",
-                "service/traefik", "--timeout=5m",
-            ],
-            env=env,
-            check=True,
-        )
-        ingress = subprocess.check_output(
-            [*kubectl, "get", "service/traefik", "-o", "jsonpath={.status.loadBalancer.ingress[0].ip}"],
-            env=env,
-            text=True,
-        ).strip()
-        address = ipaddress.IPv4Address(ingress)
-        artifact.write_text(
-            json.dumps({"traefik_public_ip": str(address)}) + "\n",
-            encoding="utf-8",
-        )
+        wait_for_traefik_ip(env)
 
 
 if __name__ == "__main__":

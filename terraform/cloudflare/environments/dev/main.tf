@@ -11,13 +11,20 @@ resource "cloudflare_dns_record" "application" {
   content = var.traefik_public_ip
   ttl     = 1
   proxied = false
+
+  lifecycle {
+    precondition {
+      condition     = var.traefik_public_ip != null
+      error_message = "Provide the current Traefik public IPv4 address before creating or updating DNS records."
+    }
+  }
 }
 
 resource "cloudflare_dns_record" "monitoring" {
   for_each = toset([
-    "grafana.razumovsky.me",
-    "prometheus.razumovsky.me",
-    "alertmanager.razumovsky.me",
+    "fluxpay-grafana.razumovsky.me",
+    "fluxpay-prometheus.razumovsky.me",
+    "fluxpay-alertmanager.razumovsky.me",
   ])
 
   zone_id = var.cloudflare_zone_id
@@ -26,4 +33,11 @@ resource "cloudflare_dns_record" "monitoring" {
   content = var.traefik_public_ip
   ttl     = 1
   proxied = false
+
+  lifecycle {
+    precondition {
+      condition     = var.traefik_public_ip != null
+      error_message = "Provide the current Traefik public IPv4 address before creating or updating DNS records."
+    }
+  }
 }
