@@ -1,0 +1,20 @@
+{{- if .Values.metrics.enabled }}
+{{- $name := default .Release.Name .Values.fullnameOverride }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ printf "%s-metrics" $name | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ $name | quote }}
+    app.kubernetes.io/component: authorization
+    monitoring.fluxpay.io/scrape: "true"
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: {{ $name | quote }}
+  ports:
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+{{- end }}

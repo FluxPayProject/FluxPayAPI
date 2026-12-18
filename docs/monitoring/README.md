@@ -20,7 +20,7 @@ Here is what happens when Authorization finishes a request in 140 ms.
 1. **Authorization** adds one observation to its request duration histogram. Its internal `/metrics` endpoint exposes the current totals.
 2. **Prometheus** reads those totals over HTTP every 30 seconds. Reading the endpoint is called a **scrape**. Prometheus stores values with timestamps, so it can work out how much the totals changed between scrapes.
 3. **Grafana** asks Prometheus for numbers using **PromQL**, Prometheus's query language, and plots the results. **Prometheus Operator** configures discovery and rules from Kubernetes resources such as `ServiceMonitor`.
-4. **Prometheus** checks alert conditions, such as repeated failures. **Alertmanager** groups notifications and sends them to the right dev channel.
+4. **Prometheus** checks alert conditions, such as repeated failures. **Alertmanager** receives firing alerts and displays them in its web UI.
 
 If people report slowness, start in Grafana with API latency and errors. Then look at how many messages are queued, how long the oldest unsent record in Sender’s database outbox has waited, and whether tasks are waiting for node resources. [Prometheus concepts](https://prometheus.io/docs/introduction/overview/)
 
@@ -30,7 +30,7 @@ If people report slowness, start in Grafana with API latency and errors. Then lo
 
 | Option | Benefits | Operational trade-offs |
 | --- | --- | --- |
-| **Prometheus in AKS through FluxCD · chosen for dev** | We learn to set up the whole path ourselves, from an app exposing metrics to an alert arriving in the dev channel. Flux applies the config and the disk stays in Azure. | We look after updates, disk space, and recovery. An AKS or disk outage can also take down our monitoring. |
+| **Prometheus in AKS through FluxCD · chosen for dev** | We learn to set up the whole path ourselves, from an app exposing metrics to an alert appearing in Alertmanager. Flux applies the config and the disk stays in Azure. | We look after updates, disk space, and recovery. An AKS or disk outage can also take down our monitoring. |
 | **Azure Monitor managed service for Prometheus** | Azure operates the metrics backend and offers access to supported managed AKS control-plane metrics through its own integration. Useful if monitoring must survive loss of the AKS data plane or the team needs managed control-plane signals. | Uses an Azure Monitor workspace and Azure's managed collection and rule configuration. Verify ingestion and querying charges, retention, and Grafana integration before choosing it. |
 
 The existing Azure DevOps flow is **Terraform Create → FluxCD Ansible → Cloudflare DNS**. Terraform creates AKS and any Azure-side prerequisites. Ansible bootstraps Flux, which reconciles the pinned `kube-prometheus-stack` Helm release and monitoring configuration. The PVC is part of the Helm release and the AKS Azure Disk CSI driver provisions its disk. Keep the application release free of a monitoring dependency so an observability failure cannot block application startup. If the pipeline should attest to monitoring readiness, add a separate verification step after bootstrap that waits for the monitoring Flux Kustomizations and checks the private readiness endpoints.
@@ -38,10 +38,10 @@ The existing Azure DevOps flow is **Terraform Create → FluxCD Ansible → Clou
 | Repository | Proposed changes during implementation |
 | --- | --- |
 | `FluxPayAPI` | Instrument .NET services and publish versioned app charts with dedicated internal metrics Services. Keep the design in this README. |
-| `fluxcd-repository` | Add the `monitoring` namespace and Flux Kustomizations under `clusters/aks`. Add the pinned Helm release, values, and encrypted notification Secrets under `overlays/aks/monitoring/stack`. Put custom monitors, rules, and dashboard JSON under `overlays/aks/monitoring/config`. |
+| `fluxcd-repository` | Add the `monitoring` namespace and Flux Kustomizations under `clusters/aks`. Keep component HelmReleases and their values in separate overlays, and store the encrypted Grafana admin Secret in the Grafana overlay. Put custom monitors, rules, dashboard JSON and the shared TLS Issuer under `overlays/aks/monitoring/config`. |
 | Azure infrastructure | Use the existing dev AKS node pool and Azure Disk CSI. Add Terraform configuration only for additional Azure resources required by the agreed design. |
 
-Create the namespace before the stack. Give the stack Kustomization a health check for the HelmRelease in `monitoring`. Give the configuration Kustomization a `dependsOn` on the healthy stack so its `ServiceMonitor`, `PodMonitor`, and `PrometheusRule` CRDs are available. Grafana, Prometheus, Alertmanager, and all metrics ports remain on private Services. Use port forwarding for the pilot. The diagrams are editable in Draw.io through their embedded SVG source. [Current GitOps layout](https://github.com/FluxPayProject/fluxcd-repository/tree/master/clusters/aks) · [Flux Kustomization dependencies](https://fluxcd.io/flux/components/kustomize/kustomizations/#dependencies) · [AKS control-plane metrics](https://learn.microsoft.com/en-us/azure/aks/control-plane-metrics-monitor)
+Create the namespace before the stack. Give the stack Kustomization a health check for the HelmRelease in `monitoring`. Give the configuration Kustomization a `dependsOn` on the healthy stack so its `ServiceMonitor`, `PodMonitor`, and `PrometheusRule` CRDs are available. The application metrics ports remain on private Services. For dev testing, Grafana, Prometheus and Alertmanager have HTTPS Ingresses with a shared cert-manager Issuer. Port forwarding is also available. The diagrams are editable in Draw.io through their embedded SVG source. [Current GitOps layout](https://github.com/FluxPayProject/fluxcd-repository/tree/master/clusters/aks) · [Flux Kustomization dependencies](https://fluxcd.io/flux/components/kustomize/kustomizations/#dependencies) · [AKS control-plane metrics](https://learn.microsoft.com/en-us/azure/aks/control-plane-metrics-monitor)
 
 ## Prometheus configuration
 
@@ -348,7 +348,7 @@ For the message path, Q8 asks **how many messages are waiting**, while Q9 asks *
 | Term | FluxPay dev meaning |
 | --- | --- |
 | **SLI · service level indicator** | The measured fraction of eligible Authorization requests that complete successfully within 200 ms. |
-| **SLO · service level objective** | A proposed target of **95% or higher over a rolling seven-day window** for that SLI. The dev owner approves the route list and target before reporting it. |
+| **SLO · service level objective** | An educational target of **95% or higher over a rolling seven-day window** for that SLI. |
 | **SLA · service level agreement** | A promise the service provider makes to its users or another team, with a way to tell if it was kept and what happens if it was missed. |
 
 ### What an SLA would mean here
@@ -359,7 +359,7 @@ For FluxPay dev, start with an **SLO** so we can measure and improve reliability
 
 ### How we calculate the dev SLI
 
-**Decide which requests count.** The examples use the public YARP route template `/sender/{**catch-all}` as a proposed starting point, pending team approval. Use the same `route` filter in the good count and the total count. Count 2xx and 3xx as successes and 5xx as failures. The pilot excludes expected 4xx. Review which 4xx matter to users, for example throttling. Authorization can only count requests that reach it. To check that the API is reachable from outside, use an ingress metric or a probe that makes its own requests from outside the cluster. [Authorization routes on AKS](../../src/authorization/FluxPayAPI.Authorization.Presentation/appsettings.Kubernetes.json)
+**Decide which requests count.** The educational example uses the public YARP route template `/sender/{**catch-all}`. Use the same `route` filter in the good count and the total count. Count 2xx and 3xx as successes and 5xx as failures. The pilot excludes expected 4xx. Review which 4xx matter to users, for example throttling. Authorization can only count requests that reach it. To check that the API is reachable from outside, use an ingress metric or a probe that makes its own requests from outside the cluster. [Authorization routes on AKS](../../src/authorization/FluxPayAPI.Authorization.Presentation/appsettings.Kubernetes.json)
 
 **Read the buckets.** Think of them as counters for thresholds. A 140 ms request adds one to the buckets for 150 ms, 200 ms, and every higher threshold. It does not add to the 100 ms bucket. In this classic histogram, the counts are **cumulative**, so `le="0.2"` already includes every request at or under 200 ms. Take that bucket for successful requests and divide it by `_count` for all eligible requests.
 
@@ -473,14 +473,14 @@ Use separate ConfigMaps if the combined JSON approaches the ConfigMap size limit
 
 ## Alerting rules
 
-An **alert** is a condition that should get someone's attention. It needs a clear action. High CPU can be something to look at on a dashboard. With no Authorization replicas able to serve users for five minutes, someone should investigate now. In our examples `for: 5m` means the condition must stay true for five minutes of rule evaluations before it fires. Send `critical` to the urgent dev channel and `warning` to the normal dev channel. Agree who follows up during the pilot.
+An **alert** is a condition that should get someone's attention. It needs a clear action. High CPU can be something to look at on a dashboard. With no Authorization replicas able to serve users for five minutes, someone should investigate now. In our examples `for: 5m` means the condition must stay true for five minutes of rule evaluations before it fires. View alerts by `critical` and `warning` severity in Alertmanager.
 
 | Priority | Alert | First response |
 | --- | --- | --- |
 | Critical | Authorization has zero available replicas for 5m while desired replicas exceed zero | Check workload events, pods, and ingress before restarting or rolling back. |
 | Critical | Authorization burns more than 6× budget in both 1h and 5m, with enough traffic in both windows | Open the service and SLO views, identify recent deploys, failing routes, or slow dependencies. |
 | Critical | Prometheus PVC has less than 10% remaining for 10m | Inspect TSDB ingestion and actual filesystem usage. Free capacity by reducing collection or expand storage if supported. |
-| Warning | A FluxPay scrape target is down for 5m, or an expected app has no discovered targets for 5m | Check the target error, Services, EndpointSlices, and replica count. |
+| Warning | More than 10% of targets for a service are down for 10m (bundled `TargetDown`), or an expected app has no discovered targets for 5m | Check the target error, Services, EndpointSlices, and replica count. |
 | Warning | The oldest pending Sender outbox record is more than 120s old for 10m | Check broker reachability, publish retries, and connection health. |
 | Warning | A known RabbitMQ queue has messages waiting and no consumers for 10m | Check Consumer readiness, connectivity, and queue bindings. |
 | Warning | Monitoring rules or Alertmanager notifications keep failing | Start with the stack's bundled rules and check their actual names and labels in the pinned chart. |
@@ -559,15 +559,6 @@ spec:
           annotations:
             summary: "Authorization has no available replicas"
             description: "Check deployment events and the backing pods in fluxpay-dev."
-        - alert: FluxPayScrapeTargetDown
-          expr: up{namespace="fluxpay-dev",service=~"authorization|sender|consumer"} == 0
-          for: 5m
-          labels:
-            severity: warning
-            team: fluxpay
-          annotations:
-            summary: "Cannot scrape {{ $labels.service }} at {{ $labels.instance }}"
-            description: "Inspect the target error in Prometheus."
         - alert: FluxPayScrapeTargetsMissing
           expr: |
             absent(up{namespace="fluxpay-dev",service="authorization"})
@@ -631,72 +622,19 @@ The available-replica alert detects an existing Deployment with zero available p
 
 ## Alertmanager and notifications
 
-**Prometheus** decides whether a rule is firing. **Alertmanager** decides how to deliver the message. For example, if two Sender scrapes fail, their alerts can go in one grouped notification. Set a short wait so related alerts arrive together, route `critical` to the urgent dev channel, and enable a recovery message when the alert resolves. The example uses a webhook, an HTTP endpoint that accepts Alertmanager's notification payload. If the chosen service has a native receiver, use it directly. [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)
+**Prometheus** decides whether a rule is firing. **Alertmanager** receives firing alerts. For dev, open [Alertmanager](https://alertmanager.razumovsky.me) and view active alerts by severity or team. The chart's default `null` receiver allows alerts to appear in the UI without sending external notifications. Give Alertmanager a small 2 GiB PVC using `managed-csi` for state and silences during restarts. External receivers can be configured later if needed. [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)
 
-Keep this configuration with the Flux-managed Helm values. Supply the two URL files through a SOPS-encrypted Kubernetes Secret named `monitoring-notification-urls` in the `monitoring` namespace. Use keys `warning-url` and `critical-url` and deploy the encrypted Secret with the stack so it exists before the pods start. Do not commit real receiver URLs in Helm values. Give Alertmanager a small 2 GiB PVC using `managed-csi` for state and silences during restarts.
-
-<details>
-<summary>Alertmanager Helm values and routes</summary>
-
-```yaml
-alertmanager:
-  alertmanagerSpec:
-    replicas: 1
-    resources:
-      requests:
-        cpu: 50m
-        memory: 128Mi
-    secrets:
-      - monitoring-notification-urls
-    storage:
-      volumeClaimTemplate:
-        spec:
-          storageClassName: managed-csi
-          accessModes: [ReadWriteOnce]
-          resources:
-            requests:
-              storage: 2Gi
-  config:
-    inhibit_rules: []
-    route:
-      receiver: dev-warning
-      group_by: [alertname, namespace, service]
-      group_wait: 30s
-      group_interval: 5m
-      repeat_interval: 4h
-      routes:
-        - receiver: dev-discard
-          matchers:
-            - alertname="Watchdog"
-        - receiver: dev-critical
-          matchers:
-            - severity="critical"
-          repeat_interval: 1h
-    receivers:
-      - name: dev-discard
-      - name: dev-warning
-        webhook_configs:
-          - url_file: /etc/alertmanager/secrets/monitoring-notification-urls/warning-url
-            send_resolved: true
-      - name: dev-critical
-        webhook_configs:
-          - url_file: /etc/alertmanager/secrets/monitoring-notification-urls/critical-url
-            send_resolved: true
-```
-
-</details>
-
-`Watchdog` is a built-in alert that fires all the time, like a regular “still alive” message. Keep it out of dev chat. To use it as a heartbeat, send it to an external checker and have that checker report when the messages stop. A full AKS outage can take down Prometheus and Alertmanager together, so the check must run elsewhere. A **silence** temporarily mutes matching alerts, for example during maintenance. **Inhibition** mutes related symptoms while a known cause is already firing. Add it once real incidents show which alerts belong together.
+`Watchdog` is a built-in alert that fires all the time, like a regular “still alive” message. To use it as a heartbeat, send it to an external checker and have that checker report when the messages stop. A full AKS outage can take down Prometheus and Alertmanager together, so the check must run elsewhere. A **silence** temporarily mutes matching alerts, for example during maintenance. **Inhibition** mutes related symptoms while a known cause is already firing.
 
 ## Implementation and acceptance
 
-Take a small vertical slice first. In dev, deploy the stack, scrape one Authorization replica, plot Q1 and Q3, and make one test alert reach the dev channel. That shows the whole path works before we add every dependency and panel. Then use the checklist below.
+Take a small vertical slice first. In dev, deploy the stack, scrape one Authorization replica, plot Q1 and Q3, and make one test alert appear in Alertmanager. That shows the whole path works before we add every dependency and panel. Then use the checklist below.
 
-1. **Review the design.** Agree the Authorization SLO boundary and route list, define expected failure cases, agree delivery channels, and confirm the namespace and label conventions. Keep the design in FluxPayAPI for review.
-2. **Install the platform on dev.** Pin the chart and chart dependencies, render values, and check the generated Prometheus selectors, Kubernetes RBAC, resources, service names, and CRDs. Reconcile the stack before the config and verify both Flux Kustomizations report Ready. Confirm private access and PVC binding. Check Kubernetes allocatable headroom against existing requests. Recheck current usage in both Azure quotas before reserving headroom.
+1. **Review the design.** Use the educational Authorization SLO and Alertmanager UI, define expected failure cases, and confirm the namespace and label conventions. Keep the design in FluxPayAPI for review.
+2. **Install the platform on dev.** Pin the chart and chart dependencies, render values, and check the generated Prometheus selectors, Kubernetes RBAC, resources, service names, and CRDs. Reconcile the stack before the config and verify the Flux Kustomizations report Ready. Confirm access and PVC binding. Check Kubernetes allocatable headroom against existing requests. Recheck current usage in both Azure quotas before reserving headroom.
 3. **Instrument and verify discovery.** Publish the updated application charts. Check the raw `/metrics` exposition, then verify one target per intended replica, automatic replacement on rollout, and correct target and series labels. Verify all eligible Azure worker nodes have an exporter target. Test a failed scrape and a missing target separately.
-4. **Verify queries and SLO math.** Use `promtool check rules` on the rule groups and `promtool test rules` with synthetic cases for successful requests within and above 200 ms, all-server-error traffic, zero traffic, and counter resets. Confirm Q1–Q13 and S1–S4 return the expected units and identity. Compare the seven-day SLI with known test traffic, and wait for a complete data window before using it as a scorecard.
-5. **Verify dashboards and notifications.** Commit dashboard JSON, verify a newly provisioned Grafana instance loads it, and check the difference between zero, no data, and enough samples. Validate Alertmanager configuration with `amtool check-config`, trigger one test warning and critical alert in dev, and verify grouping, recovery messages, and route selection. Add dashboard and runbook links to alert annotations before the pilot handover.
+4. **Verify queries and SLO math.** Use `promtool check rules` on the rule groups and `promtool test rules` with synthetic cases for successful requests within and above 200 ms, all-server-error traffic, zero traffic, and counter resets. The seven-day SLO remains an educational example until meaningful live data is available.
+5. **Verify dashboards and alerts.** Commit dashboard JSON, verify a newly provisioned Grafana instance loads it, and check the difference between zero, no data, and enough samples. Trigger one test warning and critical alert in dev and confirm that they appear in the Alertmanager UI and clear after recovery. Add dashboard and runbook links to alert annotations before the pilot handover.
 6. **Check cost and capacity after real traffic.** Compare CPU, memory, disk, ingestion, and available retention with the proposed dev budget. Review maintenance and loss-of-cluster visibility before reusing the design in a higher environment.
 
 [Back to contents](#contents) · [FluxPayAPI README](../../README.md)

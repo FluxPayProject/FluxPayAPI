@@ -12,3 +12,18 @@ resource "cloudflare_dns_record" "application" {
   ttl     = 1
   proxied = false
 }
+
+resource "cloudflare_dns_record" "monitoring" {
+  for_each = toset([
+    "grafana.razumovsky.me",
+    "prometheus.razumovsky.me",
+    "alertmanager.razumovsky.me",
+  ])
+
+  zone_id = var.cloudflare_zone_id
+  name    = each.value
+  type    = "A"
+  content = var.traefik_public_ip
+  ttl     = 1
+  proxied = false
+}

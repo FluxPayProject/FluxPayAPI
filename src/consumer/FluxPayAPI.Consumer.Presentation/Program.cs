@@ -5,7 +5,9 @@ using FluxPayAPI.Consumer.Domain.Constants;
 using FluxPayAPI.Consumer.Persistence;
 using FluxPayAPI.Consumer.Presentation.DependencyInjection;
 using FluxPayAPI.Consumer.Presentation.Routing;
+using FluxPayAPI.Consumer.Presentation;
 using FluxPayAPI.Shared.Application.Extensions;
+using FluxPayAPI.Shared.Application.Metrics;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
@@ -14,6 +16,11 @@ using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddFluxPayMetrics();
+if (builder.Configuration.GetValue<bool>("Metrics:Enabled"))
+{
+    builder.Services.AddReceiveObserver<MessageMetricsObserver>();
+}
 
 var configurationSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAd);
 var databaseConnectionString = builder.Configuration[AppSettingsConstants.DatabaseConnectionString];
@@ -102,6 +109,7 @@ app.UseSwaggerUI();
 //app.UseHttpsRedirection();
 
 app.UseRouting();
+app.UseFluxPayHttpMetrics();
 
 app.UseAuthentication();
 app.UseAuthorization();

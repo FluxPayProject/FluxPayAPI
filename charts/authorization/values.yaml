@@ -75,3 +75,6 @@ secretEnv:
 
 frontend:
   baseUrl: /
+
+metrics:
+  enabled: false
