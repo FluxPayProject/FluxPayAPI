@@ -83,7 +83,7 @@ prometheus:
     evaluationInterval: 30s
     retention: 14d
     retentionSize: 16GB
-    overrideHonorLabels: true
+    overrideHonorLabels: false
     resources:
       requests:
         cpu: 250m
@@ -195,7 +195,7 @@ Set the Service label `app.kubernetes.io/component` to the stable logical name `
 
 **Cardinality** is how many distinct series a metric creates. With two replicas and three possible outcomes there can be up to six series for a plain counter. If we use an exact URL with a different transaction ID for every request, the number can keep growing. Use a stable route template instead. A histogram with ten finite bucket limits creates 13 series per label combination: 11 buckets including `+Inf`, plus `_sum` and `_count`. With 20 routes, three outcomes, and six replicas that is up to 4,680 series for one histogram.
 
-**Relabeling** applies rules to labels. Use `relabelings` before the scrape to select or tag targets and `metricRelabelings` after the scrape to drop samples we do not need, such as metrics for other queues. Keep `le` (the bucket's upper bound) and any labels used by queries. With `overrideHonorLabels: true`, target labels win if a target's own metrics use the same label name. Track the active series count by job as the stack grows. [Prometheus naming and labels](https://prometheus.io/docs/practices/naming/) · [Prometheus relabeling](https://prometheus.io/docs/prometheus/latest/configuration/#relabel_config)
+**Relabeling** applies rules to labels. Use `relabelings` before the scrape to select or tag targets and `metricRelabelings` after the scrape to drop samples we do not need, such as metrics for other queues. Keep `le` (the bucket's upper bound) and any labels used by queries. The AKS overlay sets `overrideHonorLabels: false` so monitors with `honorLabels: true` can preserve the original workload labels needed by the bundled Kubernetes recording rules. Track the active series count by job as the stack grows. [Prometheus naming and labels](https://prometheus.io/docs/practices/naming/) · [Prometheus relabeling](https://prometheus.io/docs/prometheus/latest/configuration/#relabel_config)
 
 ## Metrics inventory and application contract
 
@@ -417,22 +417,24 @@ Use the service dashboard first when somebody reports a problem. Open the AKS da
 
 | Dashboard | First row | Drill-down |
 | --- | --- | --- |
-| **FluxPay · Service health** | Requests/s (Q1), server error % (Q2), successful p95 (Q3), and active incident links | RED by service and route, failed-request latency, Traefik boundary traffic and 5xx, queue depth (Q8), outbox age (Q9), and processing rates/duration (Q12–Q13). This dashboard covers all Four Golden Signals. |
-| **FluxPay · AKS and dependencies** | Ready workers, unavailable app replicas, CPU and memory utilization (Q4–Q5), and pressure (Q6) | USE by node, filesystem errors (Q7) and free space, container CPU (Q10), restart changes (Q11), Kubernetes resource requests versus allocatable, queue consumers, CNPG connections, and monitoring disk growth. Link to the affected workload. |
-| **FluxPay · Authorization SLO** | SLI versus 95% (S1), eligible requests (S2), error budget remaining (S3), and coverage state | Seven-day trend and short-window burn rate (S4), breakdown of slow successful responses and server errors, and objective details including its boundary and eligibility. Show SLA as **Not applicable** until a commitment exists. |
+| [FluxPay / RED](https://fluxpay-grafana.razumovsky.me/d/fluxpay-red) | Requests/s (Q1), server error % (Q2), successful p95 (Q3) | HTTP errors and latency by service and route, Sender gRPC calls, and Consumer processing attempts, duration and terminal failures (Q12–Q13). |
+| [FluxPay / USE](https://fluxpay-grafana.razumovsky.me/d/fluxpay-use) | Node CPU and memory utilization (Q4–Q5), pressure (Q6) | Filesystem utilization and errors (Q7), container CPU (Q10), restarts (Q11), unavailable replicas, queue consumers, PostgreSQL connections, Valkey availability and Prometheus PVC space. |
+| [FluxPay / Golden Signals](https://fluxpay-grafana.razumovsky.me/d/fluxpay-golden-signals) | Authorization traffic, errors and latency | RabbitMQ queue backlog (Q8), Traefik router traffic, errors and latency, Sender outbox age (Q9) and query status. |
+| [FluxPay / Authorization SLO](https://fluxpay-grafana.razumovsky.me/d/fluxpay-authorization-slo) | SLI versus 95% (S1), eligible requests (S2), error budget remaining (S3), and coverage state | Seven-day trend, scrape coverage and short-window burn rate (S4). SLA is **Not applicable**. |
 
 Format seconds as milliseconds for request latency, ratios on a 0–1 scale as percentages, counts as messages or requests, CPU in cores or percent, and memory or disk in bytes. Use `service` and `route` on the service dashboard, and node and namespace on the platform dashboard. Populate variables from the inventory or matching Prometheus series. Only offer a cluster filter if the underlying metrics carry a consistent cluster label. Keep one selected service by default on detail panels and allow all services on the overview.
 
-**Provisioning through Flux.** Commit the three dashboard JSON files and the ConfigMap generator together. Reference a stable datasource UID in each JSON and use stable dashboard UIDs for links in alerts. Keep each dashboard's stable `uid` and remove the environment-specific numeric `id` from the JSON. Limit dashboard discovery to `monitoring` and keep provisioned dashboards editable through Git. Use a dedicated Grafana folder provider for FluxPay when organising dashboards and include the folder configuration in the same release. [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/) · [Stack Grafana values](https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/values.yaml)
+**Provisioning through Flux.** Commit the four dashboard JSON files and the ConfigMap generator together. Reference the stable `prometheus` datasource UID in each JSON and use stable dashboard UIDs for links in alerts. Keep each dashboard's stable `uid` and remove the environment-specific numeric `id` from the JSON. Limit dashboard discovery to `monitoring` and keep provisioned dashboards editable through Git. The Grafana sidecar and folder provider use the `FluxPay` folder. [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/) · [Stack Grafana values](https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/values.yaml)
 
 ```text
 overlays/aks/monitoring/config/
-├── kustomization.yaml
+├── kustomization.yml
 ├── monitors/
 ├── rules/
 └── dashboards/
-    ├── fluxpay-service-health.json
-    ├── fluxpay-aks-dependencies.json
+    ├── fluxpay-red.json
+    ├── fluxpay-use.json
+    ├── fluxpay-golden-signals.json
     └── fluxpay-authorization-slo.json
 ```
 
@@ -445,28 +447,33 @@ grafana:
       searchNamespace: monitoring
       label: grafana_dashboard
       labelValue: "1"
+      folderAnnotation: k8s-sidecar-target-directory
       provider:
         allowUiUpdates: false
+        foldersFromFilesStructure: true
     datasources:
       enabled: true
-      uid: fluxpay-dev-prometheus
+      uid: prometheus
 ```
 
 ```yaml
-# Excerpt from config/kustomization.yaml
+# Excerpt from config/kustomization.yml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 configMapGenerator:
   - name: fluxpay-grafana-dashboards
     files:
-      - dashboards/fluxpay-service-health.json
-      - dashboards/fluxpay-aks-dependencies.json
+      - dashboards/fluxpay-red.json
+      - dashboards/fluxpay-use.json
+      - dashboards/fluxpay-golden-signals.json
       - dashboards/fluxpay-authorization-slo.json
     options:
       disableNameSuffixHash: true
       labels:
         grafana_dashboard: "1"
+      annotations:
+        k8s-sidecar-target-directory: /tmp/dashboards/FluxPay
 ```
 
 Use separate ConfigMaps if the combined JSON approaches the ConfigMap size limit. Recreate Grafana during acceptance and confirm the dashboards reappear with their intended folder, datasource, and stable URLs. Mark delayed or missing samples visibly. Users should be able to distinguish missing data, zero traffic, and genuinely healthy results.

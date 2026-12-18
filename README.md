@@ -103,6 +103,8 @@ The Build Auth **Security** stage is off by default. Select **Run security scans
 
 The [dev AKS metrics design](docs/monitoring/README.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
 
+For dev monitoring, open [Grafana](https://fluxpay-grafana.razumovsky.me), [Prometheus Targets](https://fluxpay-prometheus.razumovsky.me/targets), [Prometheus Rules](https://fluxpay-prometheus.razumovsky.me/rules), or [Alertmanager](https://fluxpay-alertmanager.razumovsky.me/#/alerts). The [FluxCD monitoring guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/monitoring.md) contains dashboard links, Grafana sign-in instructions, deployment verification and troubleshooting.
+
 ## Technology stack
 
 Versions below reflect repository configuration.
