@@ -57,7 +57,15 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.ports.http.containerPort }}
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: 9464
+            {{- end }}
           env:
+            {{- if .Values.metrics.enabled }}
+            - name: Metrics__Enabled
+              value: "true"
+            {{- end }}
             {{- if not (or (hasKey .Values.env "ASPNETCORE_HTTP_PORTS") (hasKey .Values.secretEnv "ASPNETCORE_HTTP_PORTS")) }}
             - name: ASPNETCORE_HTTP_PORTS
               value: {{ .Values.ports.http.containerPort | quote }}

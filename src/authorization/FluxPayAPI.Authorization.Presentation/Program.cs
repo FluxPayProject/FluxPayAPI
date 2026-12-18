@@ -2,6 +2,7 @@ using FluxPayAPI.Authorization.BusinessLogic.CommandHandlers;
 using FluxPayAPI.Authorization.Domain.Constants;
 using FluxPayAPI.Authorization.Persistence;
 using FluxPayAPI.Authorization.Presentation.DependencyInjection;
+using FluxPayAPI.Shared.Application.Metrics;
 using FluxPayAPI.Shared.DTO.Models;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddFluxPayMetrics();
 
 var azAdSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAdSelection);
 var azAdConfig = azAdSection.Get<AzureAdConfiguration>();
@@ -104,6 +106,7 @@ app.UseSpaStaticFiles();
 app.UseCookiePolicy();
 
 app.UseRouting();
+app.UseFluxPayHttpMetrics("/sender/{**catch-all}");
 
 app.UseCors(CorsServices.CorsPolicyName);
 

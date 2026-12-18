@@ -5,7 +5,9 @@ using FluxPayAPI.Sender.Persistence;
 using FluxPayAPI.Sender.Presentation.DependencyInjection;
 using FluxPayAPI.Sender.Presentation.Filters;
 using FluxPayAPI.Sender.Presentation.Routing;
+using FluxPayAPI.Sender.Presentation;
 using FluxPayAPI.Shared.Application.Extensions;
+using FluxPayAPI.Shared.Application.Metrics;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
@@ -15,6 +17,7 @@ using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddFluxPayMetrics();
 
 builder.WebHost.ConfigureKestrel(options =>
 {
@@ -48,6 +51,11 @@ var rabbitHost = builder.Configuration[AppSettingsConstants.RabbitMqHost];
 var rabbitUsername = builder.Configuration[AppSettingsConstants.RabbitMqUsername];
 var rabbitPassword = builder.Configuration[AppSettingsConstants.RabbitMqPassword];
 
+if (builder.Configuration.GetValue<bool>("Metrics:Enabled"))
+{
+    builder.Services.AddHostedService<OutboxMetricsService>();
+}
+
 builder.Services.AddMassTransit(config =>
 {
     config.AddEntityFrameworkOutbox<DatabaseContext>(outbox =>
@@ -78,6 +86,7 @@ app.UseSwaggerUI();
 //app.UseHttpsRedirection();
 
 app.UseRouting();
+app.UseFluxPayHttpMetrics();
 
 app.UseAuthentication();
 app.UseAuthorization();

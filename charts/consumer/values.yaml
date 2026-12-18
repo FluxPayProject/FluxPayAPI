@@ -71,3 +71,6 @@ secretEnv:
   RabbitMqPassword:
     name: connection-creds
     key: RabbitMqPassword
+
+metrics:
+  enabled: false
