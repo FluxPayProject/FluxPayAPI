@@ -118,11 +118,32 @@ Versions below reflect repository configuration.
 
 ## Useful links
 
-- **Application** · [FluxPay desktop](https://fluxpay.razumovsky.me/app/transactions) · [Swagger](https://fluxpay.razumovsky.me/swagger/index.html) · [Video walkthrough](https://www.youtube.com/watch?v=9Deyui0g1RY)
-- **Container images** · [Authorization](https://hub.docker.com/r/petrokolosov/auth-service) · [Sender](https://hub.docker.com/r/petrokolosov/sender-service) · [Consumer](https://hub.docker.com/r/petrokolosov/consumer-service)
-- **Helm charts** · [GHCR packages and installation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md#standalone-charts-on-ghcr)
-- **Delivery** · [Azure DevOps project](https://dev.azure.com/FluxPayProject/FluxPayAPI) · [GitHub Actions runs](https://github.com/FluxPayProject/FluxPayAPI/actions) · [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository)
-- **Quality and dependencies** · [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI) · [Renovate dashboard](https://developer.mend.io/github/FluxPayProject)
+- Application: https://fluxpay.razumovsky.me/app/transactions
+- Swagger: https://fluxpay.razumovsky.me/swagger/index.html
+- Azure DevOps project: https://dev.azure.com/FluxPayProject/FluxPayAPI
+- GitOps repository: https://github.com/FluxPayProject/fluxcd-repository
+
+### Docker images / packages
+
+- Authorization container image: https://hub.docker.com/r/petrokolosov/auth-service
+- Sender container image: https://hub.docker.com/r/petrokolosov/sender-service
+- Consumer container image: https://hub.docker.com/r/petrokolosov/consumer-service
+- HELM charts: https://github.com/orgs/FluxPayProject/packages
+
+### Code quality
+- SonarCloud dashboard: https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI
+- Renovate dashboard: https://developer.mend.io/github/FluxPayProject
+- Snyk dashboard: https://app.snyk.io/
+
+### Observability
+
+- Grafana: https://fluxpay-grafana.razumovsky.me/login
+- Prometheus: https://fluxpay-prometheus.razumovsky.me/query
+- AlertManager: https://fluxpay-alertmanager.razumovsky.me/#/alerts
+
+### Video Demo
+
+- Video walkthrough: https://www.youtube.com/watch?v=9Deyui0g1RY
 
 ## Screenshots
 

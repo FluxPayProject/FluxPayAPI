@@ -30,19 +30,14 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-15 — Optimize build pipelines in Azure DevOps
 - FP-16 — Display version on swagger UI
 - FP-17 — Investigate and fix Redis error after AKS restart
-- FP-18 — Drop down duplication lines quality gate in Sonarcloud (<= 50%)
-- FP-19 — Investigate if Sonarcloud quality gate may be configured as code, in some config file in repo
+- FP-18 — Drop down duplication lines quality gate in SonarCloud (<= 50%)
+- FP-19 — Investigate if SonarCloud quality gate may be configured as code, in some config file in repo
 - FP-20 — Document EntraID configuration
 - FP-21 — Move azure devops terraform code to terraform/azure-devops folder
 - FP-23 — Investigate on Azure DevOps double pipeline trigger
 - FP-24 — Implement pipeline for FluxCD provision for AKS using Ansible
 - FP-25 — Use Terraform provider for SonarCloud to define quality gate as code
 - FP-26 — Implement one-click infrastructure destroy
-
-## [1.x.x]
-
-### Changed
-
 - Add dotnet install step to CI/CD
 - Upgrade .NET version to 10
 - Organize ports for apps, containers, services
