@@ -17,8 +17,6 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-42. Verify dev metrics end to end
 - FP-44. Fix bug in Cloudflare DNS pipeline
 
-
-
 ## [2.1.0] - 11-Dec-2026
 
 ### Changed
