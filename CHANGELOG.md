@@ -5,7 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - In progress
+
+### Changed
+
+- FP-10. Repository README updates
+- FP-13. Repository description
+- FP-27. Deploy and verify the dev metrics stack with FluxCD
+- FP-28. Configure Prometheus metrics, Grafana dashboards, and alerts
+- FP-41. Write documentation about Metrics tech stack and configuration
+- FP-42. Verify dev metrics end to end
+- FP-44. Fix bug in Cloudflare DNS pipeline
+
+
+
 ## [2.1.0] - 11-Dec-2026
+
+### Changed
 
 - FP-32 — Add an independent Security stage to Azure DevOps
 - FP-33 — Move SonarCloud analysis into Security
@@ -16,6 +32,8 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-38 — Triage pilot findings and create remediation cards
 
 ## [2.0.0] - 07-Dec-2026
+
+### Changed
 
 - FP-1 — Implement one-click deployment
 - FP-2 — Document one-click deployment orchestration
