@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-41. Write documentation about Metrics tech stack and configuration
 - FP-42. Verify dev metrics end to end
 - FP-44. Fix bug in Cloudflare DNS pipeline
+- FP-47. Fix valkey issue
 
 ## [2.1.0] - 11-Dec-2026
 
