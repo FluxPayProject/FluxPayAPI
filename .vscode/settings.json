@@ -13,7 +13,8 @@
   "files.autoSave": "afterDelay",
   "files.autoSaveDelay": 1000,
   "cSpell.words": [
-    "fluxpay"
+    "fluxpay",
+    "Npgsql"
   ],
   "workbench.editor.enablePreview": false,
   "workbench.editor.enablePreviewFromQuickOpen": false,

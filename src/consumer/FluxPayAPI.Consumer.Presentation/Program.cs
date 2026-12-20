@@ -23,7 +23,7 @@ if (builder.Configuration.GetValue<bool>("Metrics:Enabled"))
 }
 
 var configurationSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAd);
-var databaseConnectionString = builder.Configuration[AppSettingsConstants.DatabaseConnectionString];
+var databaseConnectionString = builder.Configuration[AppSettingsConstants.ConsumerDatabaseConnectionString];
 var shouldCreateSeeds = builder.Configuration.GetValue<bool>(AppSettingsConstants.ShouldCreateSeeds);
 
 builder.Services.AddControllers(o =>
@@ -53,12 +53,12 @@ builder.Services
             {
                 var accessToken = context.Request.Query["access_token"];
                 var path = context.Request.Path;
-    
+
                 if (path.StartsWithSegments("/notify") && !string.IsNullOrEmpty(accessToken))
                 {
                     context.Token = accessToken;
                 }
-    
+
                 return Task.CompletedTask;
             }
         };
@@ -74,7 +74,7 @@ builder.Services.AddMassTransit(config =>
     config.AddConsumer<EventConsumer>();
     config.AddConsumer<NotificationConsumer>();
     config.AddEntityFrameworkOutbox<DatabaseContext>(outbox => outbox.UsePostgres());
-    
+
     config.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(rabbitHost, h =>
@@ -82,7 +82,7 @@ builder.Services.AddMassTransit(config =>
             h.Username(rabbitUsername);
             h.Password(rabbitPassword);
         });
-        
+
         cfg.ReceiveEndpoint("event-queue", c =>
         {
             c.PrefetchCount = 1;
