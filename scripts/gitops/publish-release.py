@@ -19,6 +19,7 @@ BASE_BRANCH = "master"
 CHART_REGISTRY = "oci://ghcr.io/fluxpayproject/charts"
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?-run\.([0-9]+)")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+HELM_REPOSITORY = "repository.yml"
 
 
 def run_id(tag):
@@ -42,7 +43,7 @@ def replace_values(path, changes):
 def update_overlay(checkout, service, version, digest, *, existing_branch):
     yaml = YAML()
     overlay = checkout / OVERLAY
-    sources_path = overlay / "repository.yml"
+    sources_path = overlay / HELM_REPOSITORY
     sources = [
         source for source in yaml.load_all(sources_path)
         if source and source.get("kind") == "OCIRepository"
@@ -131,7 +132,7 @@ def publish(repository, service, version, source_commit, branch, digest):
                     ["kubectl", "kustomize", str(OVERLAY)], cwd=checkout,
                     stdout=rendered, check=True,
                 )
-            git("add", "--", str(OVERLAY / "sources.yml"),
+            git("add", "--", str(OVERLAY / HELM_REPOSITORY),
                 str(OVERLAY / f"values-{service}.yaml"))
             git("diff", "--cached", "--check")
             git("commit", "-m", f"Deploy FluxPay {service} {version}", "-m", f"Source: {source_commit}")

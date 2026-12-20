@@ -15,7 +15,8 @@
   "cSpell.words": [
     "ASPNETCORE",
     "fluxpay",
-    "Npgsql"
+    "Npgsql",
+    "VENV"
   ],
   "workbench.editor.enablePreview": false,
   "workbench.editor.enablePreviewFromQuickOpen": false,
