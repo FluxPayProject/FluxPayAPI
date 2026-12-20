@@ -12,8 +12,6 @@
 10. [Useful links](#useful-links)
 11. [Screenshots](#screenshots)
 
-[Local development](#local-development)
-
 <p align="center">
   <img src="./img/fluxpay-logo.svg" width="120" height="120" alt="FluxPay logo">
 </p>

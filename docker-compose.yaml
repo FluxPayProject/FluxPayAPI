@@ -11,9 +11,9 @@ services:
       - "7000:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
-      FLUXPAY_AD_CLIENT_SECRET: ${FLUXPAY_AD_CLIENT_SECRET}
-      RedisUrl: valkey:6379
-      RedisPassword: ${REDIS_PASSWORD:-redis}
+      ENTRA_ID_AUTH_SECRET: ${ENTRA_ID_AUTH_SECRET}
+      VALKEY_URL: valkey:6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-redis}
     depends_on:
       db:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
-  
+
   db:
     image: postgres:18.7-alpine
     restart: always
@@ -87,7 +87,7 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
-  
+
   rabbit:
     image: rabbitmq:4.4.1-management
     environment:
