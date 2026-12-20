@@ -16,8 +16,8 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<DatabaseCo
             .AddJsonFile("appsettings.json")
             .Build();
 
-        var databaseConnectionString = configuration[AppSettingsConstants.DatabaseConnectionString];
-        
+        var databaseConnectionString = configuration[AppSettingsConstants.AuthDatabaseConnectionString];
+
         options.UseNpgsql(databaseConnectionString);
 
         return new DatabaseContext(options.Options);

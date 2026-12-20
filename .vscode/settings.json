@@ -14,5 +14,8 @@
   "files.autoSaveDelay": 1000,
   "cSpell.words": [
     "fluxpay"
-  ]
+  ],
+  "workbench.editor.enablePreview": false,
+  "workbench.editor.enablePreviewFromQuickOpen": false,
+  "workbench.list.openMode": "doubleClick",
 }

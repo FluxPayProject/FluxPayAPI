@@ -63,15 +63,17 @@ env:
 
 # Existing Secret names and keys in the Helm release namespace.
 secretEnv:
-  DatabaseConnectionString:
-    name: connection-creds
-    key: AuthDatabaseConnectionString
-  FLUXPAY_AD_CLIENT_SECRET:
-    name: azure-ad-auth
-    key: FLUXPAY_AD_CLIENT_SECRET
-  RedisPassword:
-    name: valkey-auth
-    key: password
+  AUTH_DB_CONNECTION_STRING:
+    name: auth-db-connection-string
+    key: AUTH_DB_CONNECTION_STRING
+
+  ENTRA_ID_AUTH_SECRET:
+    name: entra-id-auth-secret
+    key: ENTRA_ID_AUTH_SECRET
+
+  VALKEY_PASSWORD:
+    name: valkey-password
+    key: VALKEY_PASSWORD
 
 frontend:
   baseUrl: /

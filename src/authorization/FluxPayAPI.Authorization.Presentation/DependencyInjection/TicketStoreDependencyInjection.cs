@@ -21,7 +21,7 @@ public static class TicketStoreDependencyInjection
 
         var azAdSection = configuration.GetSection(AppSettingsConstants.AzureAdSelection);
         var azureAdConfiguration = azAdSection.Get<AzureAdConfiguration>();
-        var adClientSecret = Environment.GetEnvironmentVariable(AppSettingsConstants.AdSecretKey);
+        var adClientSecret = Environment.GetEnvironmentVariable(AppSettingsConstants.EntraIdAuthSecret);
         azureAdConfiguration.ClientSecret = adClientSecret;
 
         var grpcChannelAddresses = configuration[AppSettingsConstants.GrpcChannelAddresses];
