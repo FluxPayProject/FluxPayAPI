@@ -26,7 +26,7 @@ builder.WebHost.ConfigureKestrel(options =>
 });
 
 var configurationSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAd);
-var databaseConnectionString = builder.Configuration[AppSettingsConstants.DatabaseConnectionString];
+var databaseConnectionString = builder.Configuration[AppSettingsConstants.SenderDatabaseConnectionString];
 
 builder.Services.AddControllers(o =>
 {

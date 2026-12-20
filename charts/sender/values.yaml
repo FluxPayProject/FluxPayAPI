@@ -66,12 +66,13 @@ env:
 
 # Existing Secret names and keys in the Helm release namespace.
 secretEnv:
-  DatabaseConnectionString:
-    name: connection-creds
-    key: SenderDatabaseConnectionString
-  RabbitMqPassword:
-    name: connection-creds
-    key: RabbitMqPassword
+  SENDER_DB_CONNECTION_STRING:
+    name: sender-db-connection-string
+    key: SENDER_DB_CONNECTION_STRING
+
+  RABBIT_MQ_PASSWORD:
+    name: rabbit-mq-password
+    key: RABBIT_MQ_PASSWORD
 
 metrics:
   enabled: false
