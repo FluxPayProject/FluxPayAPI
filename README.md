@@ -139,6 +139,7 @@ Versions below reflect repository configuration.
 - Prometheus: https://fluxpay-prometheus.razumovsky.me/query
 - AlertManager: https://fluxpay-alertmanager.razumovsky.me/#/alerts
 - RabbitMQ: https://fluxpay-rabbitmq.razumovsky.me/
+- PgAdmin: https://fluxpay-pgadmin.razumovsky.me/login?next=/
 
 ### Video Demo
 
