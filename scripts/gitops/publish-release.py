@@ -42,7 +42,7 @@ def replace_values(path, changes):
 def update_overlay(checkout, service, version, digest, *, existing_branch):
     yaml = YAML()
     overlay = checkout / OVERLAY
-    sources_path = overlay / "sources.yml"
+    sources_path = overlay / "repository.yml"
     sources = [
         source for source in yaml.load_all(sources_path)
         if source and source.get("kind") == "OCIRepository"
