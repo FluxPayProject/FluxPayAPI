@@ -5,6 +5,7 @@ locals {
     "fluxpay-prometheus.razumovsky.me",
     "fluxpay-alertmanager.razumovsky.me",
     "fluxpay-rabbitmq.razumovsky.me",
+    "fluxpay-pgadmin.razumovsky.me"
   ])
 }
 
