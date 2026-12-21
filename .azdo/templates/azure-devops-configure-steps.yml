@@ -9,9 +9,9 @@ steps:
     fetchDepth: 0
 
   - task: TerraformInstaller@1.2.3
-    displayName: Install Terraform ${{ variables.terraformVersion }}
+    displayName: Install Terraform $(terraformVersion)
     inputs:
-      terraformVersion: '${{ variables.terraformVersion }}'
+      terraformVersion: $(terraformVersion)
 
   - bash: |
       set -euo pipefail
