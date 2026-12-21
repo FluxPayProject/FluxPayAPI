@@ -54,7 +54,9 @@
         } @else if (detectedPaymentNetwork === PaymentNetwork.MasterCard) {
           Mastercard
         } @else if (cardNumber.length === 16) {
-          Only Visa and Mastercard are supported.
+          Enter a valid Visa or Mastercard number.
+        } @else {
+          Enter a 16-digit Visa or Mastercard number.
         }
       </p>
     </div>

@@ -119,7 +119,7 @@ export class CardsOutletComponent implements OnInit {
 
     const network = this.detectedPaymentNetwork;
     if (network === null) {
-      this._messageService.add({severity: 'error', summary: 'Error', detail: 'Only Visa and Mastercard are supported.'});
+      this._messageService.add({severity: 'error', summary: 'Error', detail: 'Enter a valid Visa or Mastercard number.'});
       return;
     }
 

@@ -62,6 +62,7 @@ env:
   ASPNETCORE_ENVIRONMENT: Kubernetes
   ShouldCreateSeeds: "false"
   ShouldCreateSeedsForAdmin: "false"
+  NewUserSeedBalance: "0"
 
 # Existing Secret names and keys in the Helm release namespace.
 secretEnv:

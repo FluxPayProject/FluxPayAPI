@@ -11,4 +11,5 @@ public static class AppSettingsConstants
     public const string RabbitMqPassword = "RABBIT_MQ_PASSWORD";
     public const string ShouldCreateSeeds = "ShouldCreateSeeds";
     public const string ShouldCreateSeedsForAdmin = "ShouldCreateSeedsForAdmin";
+    public const string NewUserSeedBalance = "NewUserSeedBalance";
 }

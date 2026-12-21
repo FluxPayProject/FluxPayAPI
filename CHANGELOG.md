@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-47. Fix valkey issue
 - FP-48. Refactor secrets configuration in FluxCD
 - FP-49. Deploy additional ingresses
+- FP-50. Define Happy path for smoke testing
 - FP-51. Implement "One-click app deletion pipeline" in YAML
 
 ## [2.1.0] - 11-Dec-2026

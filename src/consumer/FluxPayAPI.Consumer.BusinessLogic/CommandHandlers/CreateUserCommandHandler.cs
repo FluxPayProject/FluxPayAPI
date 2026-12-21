@@ -33,7 +33,8 @@ public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand, UserD
             return new Result<UserDto>(new DbEntityExistsError(ResponseMessages.UserAlreadyExists));
         }
         
-        var wallet = new WalletEntity(0);
+        var seedBalance = _configuration.GetValue<decimal>(AppSettingsConstants.NewUserSeedBalance);
+        var wallet = new WalletEntity(seedBalance);
         var newUser = new UserEntity(command.UserId, command.Email, wallet.Id, command.UserRole, command.UserStatus);
 
         _context.WalletEntities.Add(wallet);

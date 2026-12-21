@@ -116,6 +116,8 @@ Versions below reflect repository configuration.
 - **Delivery:** Azure DevOps, GitHub Actions, Docker Buildx, Docker Hub, GHCR, Ansible, Flux Operator 0.64.0 (chart), FluxCD 2.10.1, Helm, Kustomize, SOPS, and age.
 - **Testing and maintenance:** xUnit v3, SonarCloud, and Renovate.
 
+For a local manual happy-path check, follow the [smoke testing guide](docs/smoke-testing.md).
+
 ## Useful links
 
 - Application: https://fluxpay.razumovsky.me/app/transactions
