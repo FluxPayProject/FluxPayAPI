@@ -51,13 +51,13 @@ Flux uses `dependsOn` to wait for platform dependencies before deploying workloa
 
 ## One-click deployment
 
-Run **Infrastructure → Terraform Create** on `develop` in Azure DevOps. Once the pipeline prerequisites are in place, completion triggers run the two downstream pipelines automatically. Terraform apply stages honor the checks configured for the `dev` environment.
+Run **Infrastructure → One-click provision** on `develop` in Azure DevOps. The pipeline runs Azure Plan, Azure Apply, FluxCD Ansible, Cloudflare Plan and Cloudflare Apply in sequence. Terraform apply stages honor the checks configured for the `dev` environment.
 
 ![Azure DevOps deployment flow from Azure Terraform plan and apply through Flux bootstrap, Traefik readiness, and Cloudflare DNS](img/one-click-deployment-detailed.drawio.svg)
 
-1. **Terraform Create** plans and applies Azure infrastructure, including AKS.
+1. **Azure Plan and Apply** plan and apply Azure infrastructure, including AKS.
 2. **FluxCD Ansible** connects to AKS, bootstraps Flux, and waits for Traefik's public IPv4.
-3. **Cloudflare DNS** queries AKS independently for the current Traefik IPv4 and passes it to Terraform to update Cloudflare DNS records. The pipeline fails if the address is unavailable.
+3. **Cloudflare Plan and Apply** query AKS independently for the current Traefik IPv4 and pass it to Terraform to update Cloudflare DNS records. The pipeline fails if the address is unavailable.
 
 [Prerequisites, verification, and retry instructions](terraform/one-click-deployment.md)
 

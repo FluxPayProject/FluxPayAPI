@@ -12,7 +12,7 @@ their corresponding inputs.
 
 ## Terraform_Backend_StateFile_Settings
 
-Used by Terraform Create, Terraform Destroy and Cloudflare DNS:
+Used by One-click provision, Terraform Create, Terraform Destroy, Cloudflare DNS and Cloudflare Drop:
 
 - `library-storage-account`, `library-storage-container`: Azure backend location.
 - `library-sas-token`: protected backend credential.
@@ -21,7 +21,7 @@ Used by Terraform Create, Terraform Destroy and Cloudflare DNS:
 
 ## Terraform_Azure_Credentials
 
-Used by Terraform Create and Terraform Destroy:
+Used by One-click provision, Terraform Create and Terraform Destroy:
 
 - `library-client-id`, `library-subscription-id`, `library-tenant-id`.
 - `library-client-secret`: protected service-principal secret.
@@ -29,9 +29,13 @@ Used by Terraform Create and Terraform Destroy:
 Keep this group while the infrastructure YAML uses its `ARM_*` inputs rather
 than `Azure_Connection`. Cloudflare DNS does not consume Azure credentials.
 
+## FluxCD_Ansible_Vault
+
+Used by One-click provision and FluxCD Ansible for `ANSIBLE_VAULT_PASSWORD`.
+
 ## Cloudflare_API_Key
 
-Used only by Cloudflare DNS. `cloudflare-api-key` supplies `CLOUDFLARE_API_TOKEN`.
+Used by One-click provision, Cloudflare DNS and Cloudflare Drop. `cloudflare-api-key` supplies `CLOUDFLARE_API_TOKEN`.
 The zone ID comes from the Cloudflare Terraform variable default.
 
 Legacy AKS, prefix, PostgreSQL, Redis, Entra ID and tfvars-transformation groups

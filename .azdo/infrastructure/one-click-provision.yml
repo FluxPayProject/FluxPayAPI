@@ -1,0 +1,106 @@
+trigger: none
+pr: none
+
+resources:
+  repositories:
+    - repository: fluxBootstrap
+      type: github
+      name: FluxPayProject/fluxcd-operator-install-ansible
+      endpoint: FluxCD_Ansible_GitHub
+      ref: refs/heads/main
+
+variables:
+  - group: Terraform_Azure_Credentials
+  - group: Terraform_Backend_StateFile_Settings
+  - group: FluxCD_Ansible_Vault
+  - group: Cloudflare_API_Key
+  - name: terraformVersion
+    value: '1.16.0'
+  - name: cloudflareWorkingDirectory
+    value: '$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev'
+  - name: cloudflareStateFile
+    value: 'cloudflare-dev.tfstate'
+  - name: aksResourceGroup
+    value: rg-aks-d01
+  - name: aksClusterName
+    value: my-aks-cluster-d01
+
+stages:
+  - template: ../templates/terraform-plan-stages.yml
+    parameters:
+      stageName: Azure_Plan
+      dependsOn: []
+      planArtifactName: azure-plan
+      vmImage: ubuntu-latest
+      terraformVersion: $(terraformVersion)
+      workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-state-file)
+      sasToken: $(library-sas-token)
+      subscriptionId: $(library-subscription-id)
+      clientId: $(library-client-id)
+      clientSecret: $(library-client-secret)
+      tenantId: $(library-tenant-id)
+      destroy: false
+
+  - template: ../templates/terraform-apply-stages.yml
+    parameters:
+      stageName: Azure_Apply
+      planArtifactName: azure-plan
+      vmImage: ubuntu-latest
+      terraformVersion: $(terraformVersion)
+      workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-state-file)
+      sasToken: $(library-sas-token)
+      subscriptionId: $(library-subscription-id)
+      clientId: $(library-client-id)
+      clientSecret: $(library-client-secret)
+      tenantId: $(library-tenant-id)
+      environment: dev
+      dependsOn: [Azure_Plan]
+      condition: Azure_Plan
+
+  - template: ../templates/fluxcd-ansible-stages.yml
+    parameters:
+      dependsOn: [Azure_Apply]
+
+  - template: ../templates/terraform-plan-stages.yml
+    parameters:
+      stageName: Cloudflare_Plan
+      dependsOn: [FluxCD_Ansible]
+      planArtifactName: cloudflare-plan
+      vmImage: ubuntu-latest
+      terraformVersion: $(terraformVersion)
+      terraformBasePath: $(System.DefaultWorkingDirectory)/terraform/cloudflare
+      workingDirectory: $(cloudflareWorkingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(cloudflareStateFile)
+      sasToken: $(library-sas-token)
+      destroy: false
+      preparePlanSteps:
+        - template: /.azdo/templates/cloudflare-prepare-steps.yml
+          parameters:
+            workingDirectory: $(cloudflareWorkingDirectory)
+      terraformEnvironment:
+        CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
+
+  - template: ../templates/terraform-apply-stages.yml
+    parameters:
+      stageName: Cloudflare_Apply
+      planArtifactName: cloudflare-plan
+      vmImage: ubuntu-latest
+      terraformVersion: $(terraformVersion)
+      workingDirectory: $(cloudflareWorkingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(cloudflareStateFile)
+      sasToken: $(library-sas-token)
+      environment: dev
+      dependsOn: [Cloudflare_Plan]
+      condition: Cloudflare_Plan
+      terraformEnvironment:
+        CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)

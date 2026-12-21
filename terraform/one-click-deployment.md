@@ -1,24 +1,22 @@
 # One-click deployment
 
-In Azure DevOps, go to **Pipelines → Infrastructure → Terraform Create** and
-run it on `develop`. A successful run starts **FluxCD Ansible**, which starts
-**Cloudflare DNS** after publishing the Traefik public IPv4. Both Terraform
+In Azure DevOps, go to **Pipelines → Infrastructure → One-click provision** and
+run it on `develop`. The five stages run in order through explicit dependencies.
+The standalone infrastructure pipelines can also run independently. Both Terraform
 apply stages use the `dev` environment and honor any checks configured there.
 
 ## Prerequisites
 
-- Provision the three pipelines and their permissions. Keep `develop` as the
-  default branch for **FluxCD Ansible** and **Cloudflare DNS** so Azure DevOps
-  reads their completion triggers from that branch. [Azure DevOps setup](azure-devops/README.md)
-- Give **Terraform Create** Azure credentials through `Terraform_Azure_Credentials`
+- Provision the pipeline definitions and their permissions using Azure DevOps Terraform. [Azure DevOps setup](azure-devops/README.md)
+- Give **One-click provision** and **Terraform Create** Azure credentials through `Terraform_Azure_Credentials`
   and access to the existing ACR `acrsharedd01` to assign `AcrPull`. Both Terraform
   pipelines use the Azure Storage backend in `Terraform_Backend_StateFile_Settings`.
   [Azure infrastructure setup](infrastructure/README.md)
-- Give **FluxCD Ansible** access to AKS through `Azure_Connection`, access to the
+- Give **One-click provision** and **FluxCD Ansible** access to AKS through `Azure_Connection`, access to the
   playbook through `FluxCD_Ansible_GitHub`, and `ANSIBLE_VAULT_PASSWORD` through
   `FluxCD_Ansible_Vault`. The encrypted Vault supplies Flux's GitOps SSH key and
   SOPS age key. [Ansible bootstrap setup](https://github.com/FluxPayProject/fluxcd-operator-install-ansible#azure-pipelines)
-- Give **Cloudflare DNS** a DNS token for the existing `razumovsky.me` zone through
+- Give **One-click provision** and **Cloudflare DNS** a DNS token for the existing `razumovsky.me` zone through
   `Cloudflare_API_Key`. [Cloudflare setup](cloudflare/README.md)
 
 ## Deployment flow
@@ -26,7 +24,7 @@ apply stages use the `dev` environment and honor any checks configured there.
 ![Deployment flow on develop from Terraform plan and apply through Flux bootstrap, Traefik readiness, and the Cloudflare DNS update.](../img/one-click-deployment-detailed.drawio.svg)
 
 - **Azure → FluxCD.** Azure Terraform records `rg_name` and `aks_name` in
-  `azure.tfstate`. The completion trigger starts bootstrap, which uses its own
+  `azure.tfstate`. The Azure Apply stage precedes bootstrap, which uses
   matching settings (`rg-aks-d01` and `my-aks-cluster-d01`) to obtain a temporary
   kubeconfig. Update those settings together with any Terraform naming changes.
   [Terraform outputs](infrastructure/environments/dev/outputs.tf) · [Bootstrap pipeline](../.azdo/infrastructure/fluxcd-ansible.yml)
@@ -45,7 +43,8 @@ public IP of `service/traefik` and open [FluxPay over HTTPS](https://fluxpay.raz
 If HTTPS is still unavailable, check the Flux `fluxpay` Kustomization and the
 cert-manager certificate. [Platform validation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md#validation)
 
-If bootstrap fails or Traefik times out, fix the cause and rerun **FluxCD Ansible**
-on `develop` against the existing AKS cluster. To refresh DNS using the live IP,
-run **Cloudflare DNS** directly. Both standalone and completion-triggered DNS
-runs query AKS before planning.
+If a stage fails, fix the cause and rerun **One-click provision**. Terraform
+uses the existing state files and plans against the current resources, Ansible
+reconciles the existing Flux installation, and DNS is planned from the live IP.
+You can also run **FluxCD Ansible** or **Cloudflare DNS** independently.
+To remove the environment, run **Cloudflare Drop** and **Terraform Destroy** independently.

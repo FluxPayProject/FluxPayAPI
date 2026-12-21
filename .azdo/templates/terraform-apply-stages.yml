@@ -37,6 +37,10 @@ parameters:
     displayName: 'Environment'
     type: string
 
+  - name: planArtifactName
+    type: string
+    default: drop
+
   - name: dependsOn
     displayName: 'Depends On'
     type: object
@@ -93,8 +97,10 @@ stages:
                 - checkout: self
                   fetchDepth: 0
 
+                - download: none
+
                 - download: current
-                  artifact: drop
+                  artifact: ${{ parameters.planArtifactName }}
 
                 - task: TerraformInstaller@1.2.3
                   displayName: 'Install Terraform ${{ parameters.terraformVersion }}'
@@ -117,7 +123,7 @@ stages:
                     TF_STATE_BLOB_SAS_TOKEN: ${{ parameters.sasToken }}
 
                 - bash: |
-                    cp "${AGENT_BUILDDIRECTORY}/drop/main.tfplan" main.tfplan
+                    cp "${PIPELINE_WORKSPACE}/${{ parameters.planArtifactName }}/main.tfplan" main.tfplan
                   displayName: 'Copy Plan'
                   workingDirectory: ${{ parameters.workingDirectory }}
 

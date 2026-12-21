@@ -55,7 +55,8 @@ terraform import cloudflare_dns_record.application '<zone-id>/<dns-record-id>'
 
 ## Pipeline
 
-Successful **FluxCD Ansible** runs from `develop` trigger **Cloudflare DNS**.
+**One-click provision** runs the Cloudflare stages after **FluxCD Ansible** succeeds.
+The standalone **Cloudflare DNS** and **Cloudflare Drop** pipelines remain available.
 Bootstrap waits for Traefik's public IP before completing. The DNS pipeline
 connects to AKS with `Azure_Connection` and independently obtains the current
 public IPv4 using `traefik_ip.py`. The script writes `traefik.auto.tfvars.json`

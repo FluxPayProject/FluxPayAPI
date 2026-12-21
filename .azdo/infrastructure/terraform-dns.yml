@@ -7,6 +7,7 @@ trigger:
       - terraform/cloudflare/**
       - .azdo/infrastructure/terraform-dns.yml
       - .azdo/infrastructure/traefik_ip.py
+      - .azdo/templates/cloudflare-prepare-steps.yml
       - .azdo/templates/terraform-*.yml
 
 pr:
@@ -18,16 +19,8 @@ pr:
       - terraform/cloudflare/**
       - .azdo/infrastructure/terraform-dns.yml
       - .azdo/infrastructure/traefik_ip.py
+      - .azdo/templates/cloudflare-prepare-steps.yml
       - .azdo/templates/terraform-*.yml
-
-resources:
-  pipelines:
-    - pipeline: fluxBootstrap
-      source: '\Infrastructure\FluxCD Ansible'
-      trigger:
-        branches:
-          include:
-            - refs/heads/develop
 
 variables:
   - group: Cloudflare_API_Key
@@ -61,19 +54,9 @@ stages:
       sasToken: $(library-sas-token)
       destroy: false
       preparePlanSteps:
-        - task: AzureCLI@2
-          displayName: Read Traefik public IP from AKS
-          inputs:
-            azureSubscription: Azure_Connection
-            scriptType: bash
-            scriptLocation: inlineScript
+        - template: /.azdo/templates/cloudflare-prepare-steps.yml
+          parameters:
             workingDirectory: $(workingDirectory)
-            inlineScript: |
-              exec python3 "$(System.DefaultWorkingDirectory)/.azdo/infrastructure/traefik_ip.py"
-          env:
-            AKS_RESOURCE_GROUP: $(aksResourceGroup)
-            AKS_CLUSTER_NAME: $(aksClusterName)
-            TRAEFIK_TFVARS: $(workingDirectory)/traefik.auto.tfvars.json
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
 
