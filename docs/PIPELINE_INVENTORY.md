@@ -3,9 +3,9 @@
 `pipelines.tf` creates the maintained pipelines using the `FluxPay` GitHub connection,
 repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 
-- PR Validation Auth: `.azdo/pr-validation/pr-validation-auth.yml`
-- PR Validation Consumer: `.azdo/pr-validation/pr-validation-consumer.yml`
-- PR Validation Sender: `.azdo/pr-validation/pr-validation-sender.yml`
+- PR Validation Auth (disabled): `.azdo/pr-validation/pr-validation-auth.yml`
+- PR Validation Consumer (disabled): `.azdo/pr-validation/pr-validation-consumer.yml`
+- PR Validation Sender (disabled): `.azdo/pr-validation/pr-validation-sender.yml`
 - Build Auth: `.azdo/build/build-auth.yml`
 - Build Consumer: `.azdo/build/build-consumer.yml`
 - Build Sender: `.azdo/build/build-sender.yml`
@@ -18,7 +18,7 @@ repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 - Cloudflare Drop: `.azdo/infrastructure/cloudflare-drop.yml`
 - Azure DevOps Configure: `.azdo/infrastructure/azure-devops-configure.yml`
 
-Terraform manages names, folders, repository connections and default branches.
+Terraform manages names, folders, repository connections, default branches and queue statuses.
 YAML owns CI/PR triggers. `pipeline_default_branch` defaults to `refs/heads/main`;
 override it with `TF_VAR_pipeline_default_branch` when needed.
 
@@ -50,7 +50,8 @@ GitOps commit if a push races with another run.
   Build Auth skips the Security stage by default. Select **Run security scans**
   when manually queuing it to run SonarCloud, Trivy, and Snyk Open Source.
   [Scanner configuration and reports](README.md#sonarcloud)
-- PR Validation runs on same-repository PRs targeting `main` or `develop`.
+- All three PR Validation pipelines are disabled (FP-53). When re-enabled,
+  they run on same-repository PRs targeting `main` or `develop`.
   Its CI credentials allow publication, so only use it for trusted
   contributors. Fork triggers and secret sharing are disabled.
   PRs use a separate Docker cache and commit versions to `preview/pr-<number>`.

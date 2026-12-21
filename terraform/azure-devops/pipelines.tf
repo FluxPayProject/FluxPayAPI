@@ -1,19 +1,22 @@
 locals {
   pipelines = {
     pr_validation_auth = {
-      name      = "PR Validation Auth"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-auth.yml"
+      name         = "PR Validation Auth"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-auth.yml"
+      queue_status = "disabled"
     }
     pr_validation_sender = {
-      name      = "PR Validation Sender"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-sender.yml"
+      name         = "PR Validation Sender"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-sender.yml"
+      queue_status = "disabled"
     }
     pr_validation_consumer = {
-      name      = "PR Validation Consumer"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-consumer.yml"
+      name         = "PR Validation Consumer"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-consumer.yml"
+      queue_status = "disabled"
     }
     build_auth = {
       name      = "Build Auth"
@@ -174,7 +177,7 @@ resource "azuredevops_build_definition" "pipeline" {
   name            = each.value.name
   path            = each.value.folder
   agent_pool_name = "Azure Pipelines"
-  queue_status    = "enabled"
+  queue_status    = lookup(each.value, "queue_status", "enabled")
 
   ci_trigger {
     use_yaml = true
