@@ -53,8 +53,8 @@
           Visa
         } @else if (detectedPaymentNetwork === PaymentNetwork.MasterCard) {
           Mastercard
-        } @else if (cardNumber.length === 16) {
-          Only Visa and Mastercard are supported.
+        } @else {
+          Enter 16 digits. Visa starts with 4, Mastercard starts with 51–55 or 2221–2720.
         }
       </p>
     </div>

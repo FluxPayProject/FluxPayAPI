@@ -12,8 +12,6 @@
 10. [Useful links](#useful-links)
 11. [Screenshots](#screenshots)
 
-[Local development](#local-development)
-
 <p align="center">
   <img src="./img/fluxpay-logo.svg" width="120" height="120" alt="FluxPay logo">
 </p>
@@ -53,15 +51,17 @@ Flux uses `dependsOn` to wait for platform dependencies before deploying workloa
 
 ## One-click deployment
 
-Run **Infrastructure → Terraform Create** on `develop` in Azure DevOps. Once the pipeline prerequisites are in place, completion triggers run the two downstream pipelines automatically. Terraform apply stages honor the checks configured for the `dev` environment.
+Run **Infrastructure → One-click provision** on `develop` in Azure DevOps. The pipeline runs Azure Plan, Azure Apply, FluxCD Ansible, Cloudflare Plan and Cloudflare Apply in sequence. Terraform apply stages honor the checks configured for the `dev` environment.
 
-![Azure DevOps deployment flow from Azure Terraform plan and apply through Flux bootstrap, Traefik readiness, artifact transfer, and Cloudflare DNS](img/one-click-deployment-detailed.drawio.svg)
+![Azure DevOps deployment flow from Azure Terraform plan and apply through Flux bootstrap, Traefik readiness, and Cloudflare DNS](img/one-click-deployment-detailed.drawio.svg)
 
-1. **Terraform Create** plans and applies Azure infrastructure, including AKS.
-2. **FluxCD Ansible** connects to AKS, bootstraps Flux, and waits for Traefik's public IPv4. It publishes the IP in the `traefik-ingress` pipeline artifact.
-3. **Cloudflare DNS** downloads the artifact and uses its IPv4 to update the Cloudflare A record with Terraform.
+1. **Azure Plan and Apply** plan and apply Azure infrastructure, including AKS.
+2. **FluxCD Ansible** connects to AKS, bootstraps Flux, and waits for Traefik's public IPv4.
+3. **Cloudflare Plan and Apply** query AKS independently for the current Traefik IPv4 and pass it to Terraform to update Cloudflare DNS records. The pipeline fails if the address is unavailable.
 
-[Prerequisites, verification, and retry instructions](terraform/one-click-deployment.md)
+Run **Infrastructure → One-click delete** on `develop` to remove the dev environment. It deletes managed Cloudflare DNS records before destroying AKS.
+
+[Prerequisites, verification, deletion and retry instructions](terraform/one-click-deployment.md)
 
 ## Continuous integration
 
@@ -101,7 +101,9 @@ The Build Auth **Security** stage is off by default. Select **Run security scans
 
 ## Monitoring and observability
 
-**TODO**
+The [dev AKS metrics design](docs/monitoring/README.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
+
+For dev monitoring, open [Grafana](https://fluxpay-grafana.razumovsky.me), [Prometheus Targets](https://fluxpay-prometheus.razumovsky.me/targets), [Prometheus Rules](https://fluxpay-prometheus.razumovsky.me/rules), or [Alertmanager](https://fluxpay-alertmanager.razumovsky.me/#/alerts). The [FluxCD monitoring guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/monitoring.md) contains dashboard links, Grafana sign-in instructions, deployment verification and troubleshooting.
 
 ## Technology stack
 
@@ -114,13 +116,38 @@ Versions below reflect repository configuration.
 - **Delivery:** Azure DevOps, GitHub Actions, Docker Buildx, Docker Hub, GHCR, Ansible, Flux Operator 0.64.0 (chart), FluxCD 2.10.1, Helm, Kustomize, SOPS, and age.
 - **Testing and maintenance:** xUnit v3, SonarCloud, and Renovate.
 
+For a local manual happy-path check, follow the [smoke testing guide](docs/smoke-testing.md).
+
 ## Useful links
 
-- **Application** · [FluxPay desktop](https://fluxpay.razumovsky.me/app/transactions) · [Swagger](https://fluxpay.razumovsky.me/swagger/index.html) · [Video walkthrough](https://www.youtube.com/watch?v=9Deyui0g1RY)
-- **Container images** · [Authorization](https://hub.docker.com/r/petrokolosov/auth-service) · [Sender](https://hub.docker.com/r/petrokolosov/sender-service) · [Consumer](https://hub.docker.com/r/petrokolosov/consumer-service)
-- **Helm charts** · [GHCR packages and installation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md#standalone-charts-on-ghcr)
-- **Delivery** · [Azure DevOps project](https://dev.azure.com/FluxPayProject/FluxPayAPI) · [GitHub Actions runs](https://github.com/FluxPayProject/FluxPayAPI/actions) · [GitOps repository](https://github.com/FluxPayProject/fluxcd-repository)
-- **Quality and dependencies** · [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI) · [Renovate dashboard](https://developer.mend.io/github/FluxPayProject)
+- Application: https://fluxpay.razumovsky.me/app/transactions
+- Swagger: https://fluxpay.razumovsky.me/swagger/index.html
+- Azure DevOps project: https://dev.azure.com/FluxPayProject/FluxPayAPI
+- GitOps repository: https://github.com/FluxPayProject/fluxcd-repository
+
+### Docker images / packages
+
+- Authorization container image: https://hub.docker.com/r/petrokolosov/auth-service
+- Sender container image: https://hub.docker.com/r/petrokolosov/sender-service
+- Consumer container image: https://hub.docker.com/r/petrokolosov/consumer-service
+- HELM charts: https://github.com/orgs/FluxPayProject/packages
+
+### Code quality
+- SonarCloud dashboard: https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI
+- Renovate dashboard: https://developer.mend.io/github/FluxPayProject
+- Snyk dashboard: https://app.snyk.io/
+
+### Observability
+
+- Grafana: https://fluxpay-grafana.razumovsky.me/login
+- Prometheus: https://fluxpay-prometheus.razumovsky.me/query
+- AlertManager: https://fluxpay-alertmanager.razumovsky.me/#/alerts
+- RabbitMQ: https://fluxpay-rabbitmq.razumovsky.me/
+- PgAdmin: https://fluxpay-pgadmin.razumovsky.me/login?next=/
+
+### Video Demo
+
+- Video walkthrough: https://www.youtube.com/watch?v=9Deyui0g1RY
 
 ## Screenshots
 
@@ -165,76 +192,3 @@ Desktop views of the FluxPay application.
 ### Users
 
 ![FluxPay desktop — Users](./img/users.png)
-
-## Local development
-
-### Prerequisites
-
-- **.NET SDK 10:** https://dotnet.microsoft.com/en-us/download
-- **NVM for windows:** https://github.com/coreybutler/nvm-windows
-- **Angular CLI:** `22.3.x` (installed with the client dependencies)
-- **Node.js:** `24.16.0`
-- **npm:** `11.16.0`
-- **Docker:** https://docs.docker.com/get-docker/
-- **IDE**: Visual Studio or JetBrains Rider
-
-### Microsoft Entra ID
-
-[Set up the FluxPay Entra app registration](docs/entra-id/README.md) before running
-with a new tenant or changing the public authorization URL. The guide includes
-redirect URIs, Microsoft Graph permissions and consent, scopes, roles, and
-client secret wiring for local and AKS deployments.
-
-### Run in debug mode
-
-#### Build the Angular client
-
-- Install Node.js `24.16.0` with your version manager.
-- Install npm `11.16.0` with `npm install --global npm@11.16.0`.
-- From `src/authorization/FluxPay.Client`, run `npm ci`.
-- Run `npm run build` to build the client or `npm start` to start the development server.
-
-#### Start the dependencies
-
-- `docker run --name "event-auth-pgsql-db" -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:18.7-alpine`
-- `docker run --name=rabbit1 -p 5672:5672 -p 15672:15672 -e RABBITMQ_DEFAULT_USER=guest -e RABBITMQ_DEFAULT_PASS=guest -d rabbitmq:4.4.1-management`
-
-#### Start the .NET services in order
-
-1. `Authorization service`
-2. `Sender service`
-3. `Consumer service`
-
-### Run with Docker Compose
-
-Compose uses PostgreSQL `18.7` and RabbitMQ `4.4.1`.
-
-#### Windows
-
-- `setx FLUXPAY_AD_CLIENT_SECRET <YOUR_AD_SECRET>`
-- `docker-compose up`
-
-#### Linux
-
-- `export FLUXPAY_AD_CLIENT_SECRET=<YOUR_AD_SECRET>`
-- `docker compose up`
-
-### Build and publish images manually
-
-Requires Docker with Buildx and a Docker Hub token with write access to
-`petrokolosov`. Set `DOCKERHUB_TOKEN` in your environment and run from the
-repository root, using a unique version tag:
-
-```bash
-printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username petrokolosov --password-stdin
-bash scripts/dockerhub/build-auth.sh 1.0.0-example
-bash scripts/dockerhub/build-sender.sh 1.0.0-example
-bash scripts/dockerhub/build-consumer.sh 1.0.0-example
-docker logout docker.io
-```
-
-The scripts publish `auth-service`, `sender-service` and `consumer-service`
-under `docker.io/petrokolosov` using the shared `scripts/docker-build.sh`. Each publishes
-its version tag and `latest`, and exports intermediate build layers to the
-`buildcache-v2` registry cache. Run application tests before publishing locally.
-The original `scripts/build-*.sh` scripts publish to ACR.

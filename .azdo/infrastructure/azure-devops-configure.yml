@@ -1,0 +1,46 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: applyChanges
+    displayName: Apply Terraform changes
+    type: boolean
+    default: false
+
+variables:
+  - group: FluxPay-secrets-manual-only
+  - name: terraformVersion
+    value: '1.16.0'
+  - name: workingDirectory
+    value: '$(System.DefaultWorkingDirectory)/terraform/azure-devops'
+  - name: storageAccount
+    value: tfstatestorage011
+  - name: storageContainer
+    value: tfstatecontainer01
+  - name: stateFile
+    value: fluxpay.azdo.libraries.tfstate
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Azure_DevOps_Plan
+    displayName: Azure DevOps Plan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - job: Terraform_Plan
+        steps:
+          - template: ../templates/azure-devops-configure-steps.yml
+            parameters:
+              operation: Plan
+
+  - stage: Azure_DevOps_Apply
+    displayName: Azure DevOps Apply
+    dependsOn: Azure_DevOps_Plan
+    condition: and(succeeded(), ${{ eq(parameters.applyChanges, true) }}, eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - job: Terraform_Apply
+        steps:
+          - template: ../templates/azure-devops-configure-steps.yml
+            parameters:
+              operation: Apply

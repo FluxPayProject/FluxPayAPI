@@ -1,7 +1,56 @@
 # Azure DevOps Terraform
 
-Creates variable groups, ten YAML pipelines, service connections and the `dev`
+Creates variable groups, YAML pipelines, service connections and the `dev`
 environment in the existing FluxPay Azure DevOps project.
+
+## Azure DevOps configuration pipeline
+
+The **Azure DevOps Configure** pipeline applies this Terraform root to the existing
+Azure DevOps state. It reads the original credentials from one manually managed
+variable group and passes them to Terraform through `TF_VAR_*` environment variables.
+Terraform creates or updates the existing variable groups and service connections,
+which remain the inputs to the other pipelines.
+
+### Manual bootstrap
+
+1. In Azure DevOps, open **Pipelines → Library → Variable group** and create
+   `FluxPay-secrets-manual-only` manually and populate the variables listed below.
+2. Use the local Terraform instructions below to create the **Azure DevOps Configure**
+   pipeline from `.azdo/infrastructure/azure-devops-configure.yml` on `develop`.
+3. In the manual group's **Pipeline permissions**, authorize **Azure DevOps Configure**.
+   Other pipelines retain their existing Terraform-managed variable groups.
+
+| Manual variable | Terraform input or provider credential |
+| --- | --- |
+| `lib-manual-azure-devops-pat` | `AZDO_PERSONAL_ACCESS_TOKEN` |
+| `lib-manual-backend-sas-token` | `ARM_SAS_TOKEN` and `TF_VAR_backend_sas_token` |
+| `lib-manual-github-pat` | `TF_VAR_github_pat` |
+| `lib-manual-azure-client-secret` | `TF_VAR_azure_client_secret` |
+| `lib-manual-cloudflare-api-key` | `TF_VAR_cloudflare_api_key` |
+| `lib-manual-docker-hub-token` | `TF_VAR_docker_hub_token` |
+| `lib-manual-azure-acr-password` | `TF_VAR_azure_acr_password` |
+| `lib-manual-fluxcd-ansible-github-pat` | `TF_VAR_fluxcd_ansible_github_pat` |
+| `lib-manual-ansible-vault-password` | `TF_VAR_ansible_vault_password` |
+| `lib-manual-fluxpay-ghcr-user` | `TF_VAR_fluxpay_ghcr_user` |
+| `lib-manual-fluxpay-ghcr-token` | `TF_VAR_fluxpay_ghcr_token` |
+| `lib-manual-fluxpay-gitops-token` | `TF_VAR_fluxpay_gitops_token` |
+| `lib-manual-sonarcloud-token` | `TF_VAR_sonarcloud_token` |
+| `lib-manual-snyk-token` | `TF_VAR_snyk_token` |
+
+### Run the pipeline
+
+Run **Infrastructure → Azure DevOps Configure** manually on `develop`.
+The **Azure DevOps Plan** stage always validates and plans changes. Select
+**Apply Terraform changes** to enable the **Azure DevOps Apply** stage, which
+runs after a successful Plan. Apply refreshes the plan against the current
+state on its own agent and applies that saved plan locally. Both stages use
+`fluxpay.azdo.libraries.tfstate`. It fails before planning if a required value
+is missing.
+
+When rotating a credential, update its manual source value and run the pipeline
+with Apply enabled. For example, changing `lib-manual-azure-client-secret`
+updates both `Azure_Connection` and `Terraform_Azure_Credentials`. The manual
+source group remains outside Terraform management.
 
 ## Run locally
 
@@ -19,7 +68,7 @@ Create the ignored `backend.hcl` locally:
 ```hcl
 storage_account_name = "tfstatestorage011"
 container_name       = "tfstatecontainer01"
-key                  = "event.triangle.azdo.libraries.tfstate"
+key                  = "fluxpay.azdo.libraries.tfstate"
 sas_token            = "<backend SAS token>"
 ```
 
@@ -38,6 +87,12 @@ export TF_VAR_docker_hub_token="<Docker Hub token>"
 export TF_VAR_azure_acr_password="<ACR password>"
 export TF_VAR_fluxcd_ansible_github_pat="<read-only GitHub PAT for the Ansible repository>"
 export TF_VAR_ansible_vault_password="<Ansible Vault password>"
+export TF_VAR_snyk_token="<Snyk API token>"
+export TF_VAR_manage_sonarcloud=true
+export TF_VAR_sonarcloud_token="<SonarCloud token>"
+export TF_VAR_fluxpay_ghcr_user="<GHCR username>"
+export TF_VAR_fluxpay_ghcr_token="<GHCR publication token>"
+export TF_VAR_fluxpay_gitops_token="<GitOps repository write token>"
 ```
 
 Defaults and optional overrides are in `variables.tf`. `azure_client_id` and

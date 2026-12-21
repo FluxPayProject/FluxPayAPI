@@ -67,6 +67,14 @@ parameters:
     type: object
     default: {}
 
+  - name: dependsOn
+    type: object
+    default: []
+
+  - name: planArtifactName
+    type: string
+    default: drop
+
   - name: preparePlanSteps
     type: stepList
     default: []
@@ -74,6 +82,7 @@ parameters:
 stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
+    dependsOn: ${{ parameters.dependsOn }}
     jobs:
       - job: ${{ parameters.stageName }}
         displayName: ${{ parameters.stageName }}
@@ -149,5 +158,5 @@ stages:
             displayName: 'Publish Artifacts'
             inputs:
               PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-              ArtifactName: 'drop'
+              ArtifactName: ${{ parameters.planArtifactName }}
               publishLocation: 'Container'

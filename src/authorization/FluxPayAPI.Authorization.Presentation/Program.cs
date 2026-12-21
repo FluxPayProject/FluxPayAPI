@@ -2,6 +2,7 @@ using FluxPayAPI.Authorization.BusinessLogic.CommandHandlers;
 using FluxPayAPI.Authorization.Domain.Constants;
 using FluxPayAPI.Authorization.Persistence;
 using FluxPayAPI.Authorization.Presentation.DependencyInjection;
+using FluxPayAPI.Shared.Application.Metrics;
 using FluxPayAPI.Shared.DTO.Models;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -9,12 +10,13 @@ using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddFluxPayMetrics();
 
 var azAdSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAdSelection);
 var azAdConfig = azAdSection.Get<AzureAdConfiguration>();
-var adClientSecret = Environment.GetEnvironmentVariable(AppSettingsConstants.AdSecretKey);
+var adClientSecret = Environment.GetEnvironmentVariable(AppSettingsConstants.EntraIdAuthSecret);
 var reverseProxySection = builder.Configuration.GetSection(AppSettingsConstants.ReverseProxySelection);
-var databaseConnectionString = builder.Configuration[AppSettingsConstants.DatabaseConnectionString];
+var databaseConnectionString = builder.Configuration[AppSettingsConstants.AuthDatabaseConnectionString];
 
 var allowOrigins = builder.Configuration.GetSection(AppSettingsConstants.AllowedOrigins).Get<string[]>();
 
@@ -32,7 +34,7 @@ builder.Services.AddDbContext<DatabaseContext>(options => { options.UseNpgsql(da
 
 if (string.IsNullOrEmpty(adClientSecret))
 {
-    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.AdSecretKey}.");
+    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.EntraIdAuthSecret}.");
 }
 
 builder.Services.AddAppAuthentication(
@@ -64,18 +66,18 @@ builder.Services.AddHostedServices();
 
 // In AKS, HAProxy routes this endpoint to the primary elected by Sentinel.
 
-var valkeyEndpoint = builder.Configuration[AppSettingsConstants.RedisUrl];
+var valkeyEndpoint = builder.Configuration[AppSettingsConstants.ValkeyUrl];
 
 if (string.IsNullOrEmpty(valkeyEndpoint))
 {
-    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.RedisUrl}.");
+    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.ValkeyUrl}.");
 }
 
-var valkeyPassword = builder.Configuration[AppSettingsConstants.RedisPassword];
+var valkeyPassword = builder.Configuration[AppSettingsConstants.ValkeyPassword];
 
 if (string.IsNullOrEmpty(valkeyPassword))
 {
-    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.RedisPassword}.");
+    throw new InvalidOperationException($"Missing required setting: {AppSettingsConstants.ValkeyPassword}.");
 }
 
 using var valkey = await ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
@@ -104,6 +106,7 @@ app.UseSpaStaticFiles();
 app.UseCookiePolicy();
 
 app.UseRouting();
+app.UseFluxPayHttpMetrics("/sender/{**catch-all}");
 
 app.UseCors(CorsServices.CorsPolicyName);
 

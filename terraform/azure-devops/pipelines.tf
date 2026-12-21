@@ -30,6 +30,18 @@ locals {
       folder    = "\\Build"
       yaml_path = ".azdo/build/build-consumer.yml"
     }
+    one_click_provision = {
+      name           = "One-click provision"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/one-click-provision.yml"
+      default_branch = "refs/heads/develop"
+    }
+    one_click_delete = {
+      name           = "One-click delete"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/one-click-delete.yml"
+      default_branch = "refs/heads/develop"
+    }
     terraform_create = {
       name      = "Terraform Create"
       folder    = "\\Infrastructure"
@@ -59,6 +71,12 @@ locals {
       yaml_path      = ".azdo/infrastructure/terraform-dns.yml"
       default_branch = "refs/heads/develop"
     }
+    azure_devops_configure = {
+      name           = "Azure DevOps Configure"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/azure-devops-configure.yml"
+      default_branch = "refs/heads/develop"
+    }
   }
 
   build_pipelines = toset(["build_auth", "build_consumer", "build_sender"])
@@ -82,6 +100,34 @@ locals {
   }
 
   variable_group_pipeline_authorizations = {
+    one_click_backend = {
+      variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
+      pipeline_key      = "one_click_provision"
+    }
+    one_click_azure = {
+      variable_group_id = azuredevops_variable_group.terraform_azure_credentials.id
+      pipeline_key      = "one_click_provision"
+    }
+    one_click_fluxcd = {
+      variable_group_id = azuredevops_variable_group.fluxcd_ansible_vault.id
+      pipeline_key      = "one_click_provision"
+    }
+    one_click_cloudflare = {
+      variable_group_id = azuredevops_variable_group.cloudflare_api_key.id
+      pipeline_key      = "one_click_provision"
+    }
+    one_click_delete_backend = {
+      variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
+      pipeline_key      = "one_click_delete"
+    }
+    one_click_delete_azure = {
+      variable_group_id = azuredevops_variable_group.terraform_azure_credentials.id
+      pipeline_key      = "one_click_delete"
+    }
+    one_click_delete_cloudflare = {
+      variable_group_id = azuredevops_variable_group.cloudflare_api_key.id
+      pipeline_key      = "one_click_delete"
+    }
     fluxcd_ansible = {
       variable_group_id = azuredevops_variable_group.fluxcd_ansible_vault.id
       pipeline_key      = "fluxcd_ansible"
@@ -179,6 +225,20 @@ resource "azuredevops_pipeline_authorization" "fluxcd_azure" {
   pipeline_id = azuredevops_build_definition.pipeline["fluxcd_ansible"].id
 }
 
+resource "azuredevops_pipeline_authorization" "one_click_azure" {
+  project_id  = var.project_id
+  resource_id = azuredevops_serviceendpoint_azurerm.azure.id
+  type        = "endpoint"
+  pipeline_id = azuredevops_build_definition.pipeline["one_click_provision"].id
+}
+
+resource "azuredevops_pipeline_authorization" "cloudflare_azure" {
+  project_id  = var.project_id
+  resource_id = azuredevops_serviceendpoint_azurerm.azure.id
+  type        = "endpoint"
+  pipeline_id = azuredevops_build_definition.pipeline["cloudflare_dns"].id
+}
+
 resource "azuredevops_pipeline_authorization" "docker_hub" {
   for_each = local.release_pipelines
 
@@ -223,7 +283,7 @@ resource "azuredevops_pipeline_authorization" "release_variable_group" {
 }
 
 resource "azuredevops_pipeline_authorization" "environment" {
-  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop"])
+  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop", "one_click_provision", "one_click_delete"])
 
   project_id  = var.project_id
   resource_id = azuredevops_environment.dev.id

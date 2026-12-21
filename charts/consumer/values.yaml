@@ -62,12 +62,17 @@ env:
   ASPNETCORE_ENVIRONMENT: Kubernetes
   ShouldCreateSeeds: "false"
   ShouldCreateSeedsForAdmin: "false"
+  NewUserSeedBalance: "0"
 
 # Existing Secret names and keys in the Helm release namespace.
 secretEnv:
-  DatabaseConnectionString:
-    name: connection-creds
-    key: ConsumerDatabaseConnectionString
-  RabbitMqPassword:
-    name: connection-creds
-    key: RabbitMqPassword
+  CONSUMER_DB_CONNECTION_STRING:
+    name: consumer-db-connection-string
+    key: CONSUMER_DB_CONNECTION_STRING
+
+  RABBIT_MQ_PASSWORD:
+    name: rabbit-mq-password
+    key: RABBIT_MQ_PASSWORD
+
+metrics:
+  enabled: false

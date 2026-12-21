@@ -1,17 +1,6 @@
 trigger: none
 pr: none
 
-resources:
-  pipelines:
-    - pipeline: terraformDestroy
-      source: '\Infrastructure\Terraform Destroy'
-      trigger:
-        branches:
-          include:
-            - refs/heads/develop
-        stages:
-          - Terraform_Destroy
-
 variables:
   - group: Cloudflare_API_Key
   - group: Terraform_Backend_StateFile_Settings

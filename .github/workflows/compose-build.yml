@@ -16,7 +16,7 @@ jobs:
     name: Docker compose build
     runs-on: ubuntu-latest
     env:
-      FLUXPAY_AD_CLIENT_SECRET: 'TEST_SECRET'
+      ENTRA_ID_AUTH_SECRET: 'TEST_SECRET'
     steps:
       - name: Checkout
         uses: actions/checkout@v7

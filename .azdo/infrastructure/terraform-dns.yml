@@ -6,6 +6,8 @@ trigger:
     include:
       - terraform/cloudflare/**
       - .azdo/infrastructure/terraform-dns.yml
+      - .azdo/infrastructure/traefik_ip.py
+      - .azdo/templates/cloudflare-prepare-steps.yml
       - .azdo/templates/terraform-*.yml
 
 pr:
@@ -16,16 +18,9 @@ pr:
     include:
       - terraform/cloudflare/**
       - .azdo/infrastructure/terraform-dns.yml
+      - .azdo/infrastructure/traefik_ip.py
+      - .azdo/templates/cloudflare-prepare-steps.yml
       - .azdo/templates/terraform-*.yml
-
-resources:
-  pipelines:
-    - pipeline: fluxBootstrap
-      source: '\Infrastructure\FluxCD Ansible'
-      trigger:
-        branches:
-          include:
-            - refs/heads/develop
 
 variables:
   - group: Cloudflare_API_Key
@@ -36,6 +31,10 @@ variables:
     value: '$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev'
   - name: cloudflareStateFile
     value: 'cloudflare-dev.tfstate'
+  - name: aksResourceGroup
+    value: rg-aks-d01
+  - name: aksClusterName
+    value: my-aks-cluster-d01
   - name: planStageName
     value: 'Cloudflare_Plan'
   - name: applyStageName
@@ -55,15 +54,9 @@ stages:
       sasToken: $(library-sas-token)
       destroy: false
       preparePlanSteps:
-        - download: fluxBootstrap
-          artifact: traefik-ingress
-          condition: and(succeeded(), eq(variables['Resources.TriggeringAlias'], 'fluxBootstrap'))
-        - bash: cp "$INGRESS_ARTIFACT" traefik.auto.tfvars.json
-          displayName: Use Traefik IP from FluxCD Ansible
-          condition: and(succeeded(), eq(variables['Resources.TriggeringAlias'], 'fluxBootstrap'))
-          workingDirectory: $(workingDirectory)
-          env:
-            INGRESS_ARTIFACT: $(Pipeline.Workspace)/fluxBootstrap/traefik-ingress/traefik.auto.tfvars.json
+        - template: /.azdo/templates/cloudflare-prepare-steps.yml
+          parameters:
+            workingDirectory: $(workingDirectory)
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
 
@@ -82,7 +75,6 @@ stages:
       condition: ${{ variables.planStageName }}
       additionalCondition: >-
         or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),
-        and(eq(variables['Build.SourceBranch'], 'refs/heads/develop'),
-        eq(variables['Resources.TriggeringAlias'], 'fluxBootstrap')))
+        eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)

@@ -5,7 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 21-Dec-2026
+
+### Changed
+
+- FP-10. Repository README updates
+- FP-13. Repository description
+- FP-27. Deploy and verify the dev metrics stack with FluxCD
+- FP-28. Configure Prometheus metrics, Grafana dashboards, and alerts
+- FP-41. Write documentation about Metrics tech stack and configuration
+- FP-42. Verify dev metrics end to end
+- FP-43. Implement pipeline for Azure DevOps variable groups automation
+- FP-44. Fix bug in Cloudflare DNS pipeline
+- FP-46. Implement "One-click app provision pipeline" in YAML
+- FP-47. Fix valkey issue
+- FP-48. Refactor secrets configuration in FluxCD
+- FP-49. Deploy additional ingresses
+- FP-50. Define Happy path for smoke testing
+- FP-51. Implement "One-click app deletion pipeline" in YAML
+
 ## [2.1.0] - 11-Dec-2026
+
+### Changed
 
 - FP-32 — Add an independent Security stage to Azure DevOps
 - FP-33 — Move SonarCloud analysis into Security
@@ -16,6 +37,8 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-38 — Triage pilot findings and create remediation cards
 
 ## [2.0.0] - 07-Dec-2026
+
+### Changed
 
 - FP-1 — Implement one-click deployment
 - FP-2 — Document one-click deployment orchestration
@@ -30,19 +53,14 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-15 — Optimize build pipelines in Azure DevOps
 - FP-16 — Display version on swagger UI
 - FP-17 — Investigate and fix Redis error after AKS restart
-- FP-18 — Drop down duplication lines quality gate in Sonarcloud (<= 50%)
-- FP-19 — Investigate if Sonarcloud quality gate may be configured as code, in some config file in repo
+- FP-18 — Drop down duplication lines quality gate in SonarCloud (<= 50%)
+- FP-19 — Investigate if SonarCloud quality gate may be configured as code, in some config file in repo
 - FP-20 — Document EntraID configuration
 - FP-21 — Move azure devops terraform code to terraform/azure-devops folder
 - FP-23 — Investigate on Azure DevOps double pipeline trigger
 - FP-24 — Implement pipeline for FluxCD provision for AKS using Ansible
 - FP-25 — Use Terraform provider for SonarCloud to define quality gate as code
 - FP-26 — Implement one-click infrastructure destroy
-
-## [1.x.x]
-
-### Changed
-
 - Add dotnet install step to CI/CD
 - Upgrade .NET version to 10
 - Organize ports for apps, containers, services

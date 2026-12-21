@@ -16,9 +16,9 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<DatabaseCo
             .AddJsonFile("appsettings.json", optional: true)
             .Build();
 
-        var databaseConnectionString = configuration[AppSettingsConstants.DatabaseConnectionString]
+        var databaseConnectionString = configuration[AppSettingsConstants.ConsumerDatabaseConnectionString]
             ?? "Host=localhost;Database=ConsumerDb;Username=postgres;Password=postgres";
-        
+
         options.UseNpgsql(databaseConnectionString);
 
         return new DatabaseContext(options.Options);

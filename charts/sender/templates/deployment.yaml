@@ -59,7 +59,15 @@ spec:
               containerPort: {{ .Values.ports.http.containerPort }}
             - name: grpc
               containerPort: {{ .Values.ports.grpc.containerPort }}
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: 9464
+            {{- end }}
           env:
+            {{- if .Values.metrics.enabled }}
+            - name: Metrics__Enabled
+              value: "true"
+            {{- end }}
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}

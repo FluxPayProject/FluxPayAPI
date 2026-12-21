@@ -2,6 +2,9 @@
     "recommendations": [
         "hashicorp.terraform",
         "editorconfig.editorconfig",
-        "openai.chatgpt"
+        "openai.chatgpt",
+        "ms-dotnettools.csharp",
+        "ms-dotnettools.csdevkit",
+        "ms-azuretools.vscode-containers"
     ]
 }

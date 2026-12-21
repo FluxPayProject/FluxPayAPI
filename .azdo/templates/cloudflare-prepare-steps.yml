@@ -1,0 +1,18 @@
+parameters:
+  - name: workingDirectory
+    type: string
+
+steps:
+  - task: AzureCLI@2
+    displayName: Read Traefik public IP from AKS
+    inputs:
+      azureSubscription: Azure_Connection
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: ${{ parameters.workingDirectory }}
+      inlineScript: |
+        exec python3 "$(System.DefaultWorkingDirectory)/.azdo/infrastructure/traefik_ip.py"
+    env:
+      AKS_RESOURCE_GROUP: $(aksResourceGroup)
+      AKS_CLUSTER_NAME: $(aksClusterName)
+      TRAEFIK_TFVARS: ${{ parameters.workingDirectory }}/traefik.auto.tfvars.json
