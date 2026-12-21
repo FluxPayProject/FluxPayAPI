@@ -59,7 +59,9 @@ Run **Infrastructure → One-click provision** on `develop` in Azure DevOps. The
 2. **FluxCD Ansible** connects to AKS, bootstraps Flux, and waits for Traefik's public IPv4.
 3. **Cloudflare Plan and Apply** query AKS independently for the current Traefik IPv4 and pass it to Terraform to update Cloudflare DNS records. The pipeline fails if the address is unavailable.
 
-[Prerequisites, verification, and retry instructions](terraform/one-click-deployment.md)
+Run **Infrastructure → One-click delete** on `develop` to remove the dev environment. It deletes managed Cloudflare DNS records before destroying AKS.
+
+[Prerequisites, verification, deletion and retry instructions](terraform/one-click-deployment.md)
 
 ## Continuous integration
 

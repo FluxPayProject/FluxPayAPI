@@ -47,4 +47,21 @@ If a stage fails, fix the cause and rerun **One-click provision**. Terraform
 uses the existing state files and plans against the current resources, Ansible
 reconciles the existing Flux installation, and DNS is planned from the live IP.
 You can also run **FluxCD Ansible** or **Cloudflare DNS** independently.
-To remove the environment, run **Cloudflare Drop** and **Terraform Destroy** independently.
+## One-click deletion
+
+Run **Pipelines → Infrastructure → One-click delete** on `develop` to remove
+the dev environment. The stages run sequentially:
+
+1. `Cloudflare_Plan_Destroy`
+2. `Cloudflare_Destroy`
+3. `Azure_Plan_Destroy`
+4. `Azure_Destroy`
+
+The pipeline uses the existing Cloudflare and Azure Terraform state files and
+removes managed DNS records before destroying AKS and its resource group.
+Both apply stages honor the checks configured for the `dev` environment.
+Deleting AKS can remove application data stored in its persistent volumes.
+
+If a stage fails, fix the cause and rerun the pipeline. Terraform plans against
+the current state, so resources already removed require no further deletion.
+**Cloudflare Drop** and **Terraform Destroy** can also run independently.

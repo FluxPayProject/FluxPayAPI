@@ -15,10 +15,13 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-28. Configure Prometheus metrics, Grafana dashboards, and alerts
 - FP-41. Write documentation about Metrics tech stack and configuration
 - FP-42. Verify dev metrics end to end
+- FP-43. Implement pipeline for Azure DevOps variable groups automation
 - FP-44. Fix bug in Cloudflare DNS pipeline
+- FP-46. Implement "One-click app provision pipeline" in YAML
 - FP-47. Fix valkey issue
 - FP-48. Refactor secrets configuration in FluxCD
 - FP-49. Deploy additional ingresses
+- FP-51. Implement "One-click app deletion pipeline" in YAML
 
 ## [2.1.0] - 11-Dec-2026
 

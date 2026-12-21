@@ -36,6 +36,12 @@ locals {
       yaml_path      = ".azdo/infrastructure/one-click-provision.yml"
       default_branch = "refs/heads/develop"
     }
+    one_click_delete = {
+      name           = "One-click delete"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/one-click-delete.yml"
+      default_branch = "refs/heads/develop"
+    }
     terraform_create = {
       name      = "Terraform Create"
       folder    = "\\Infrastructure"
@@ -109,6 +115,18 @@ locals {
     one_click_cloudflare = {
       variable_group_id = azuredevops_variable_group.cloudflare_api_key.id
       pipeline_key      = "one_click_provision"
+    }
+    one_click_delete_backend = {
+      variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
+      pipeline_key      = "one_click_delete"
+    }
+    one_click_delete_azure = {
+      variable_group_id = azuredevops_variable_group.terraform_azure_credentials.id
+      pipeline_key      = "one_click_delete"
+    }
+    one_click_delete_cloudflare = {
+      variable_group_id = azuredevops_variable_group.cloudflare_api_key.id
+      pipeline_key      = "one_click_delete"
     }
     fluxcd_ansible = {
       variable_group_id = azuredevops_variable_group.fluxcd_ansible_vault.id
@@ -265,7 +283,7 @@ resource "azuredevops_pipeline_authorization" "release_variable_group" {
 }
 
 resource "azuredevops_pipeline_authorization" "environment" {
-  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop", "one_click_provision"])
+  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop", "one_click_provision", "one_click_delete"])
 
   project_id  = var.project_id
   resource_id = azuredevops_environment.dev.id

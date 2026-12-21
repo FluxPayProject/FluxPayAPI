@@ -10,6 +10,7 @@ repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 - Build Consumer: `.azdo/build/build-consumer.yml`
 - Build Sender: `.azdo/build/build-sender.yml`
 - One-click provision: `.azdo/infrastructure/one-click-provision.yml`
+- One-click delete: `.azdo/infrastructure/one-click-delete.yml`
 - Terraform Create: `.azdo/infrastructure/terraform-create.yml`
 - FluxCD Ansible: `.azdo/infrastructure/fluxcd-ansible.yml`
 - Terraform Destroy: `.azdo/infrastructure/terraform-destroy.yml`
@@ -24,14 +25,14 @@ override it with `TF_VAR_pipeline_default_branch` when needed.
 Azure DevOps Configure runs manually on `develop` and consumes the manually
 managed `FluxPay-secrets-manual-only` group. See [manual bootstrap and usage](README.md#azure-devops-configuration-pipeline).
 
-Terraform also creates the `dev` environment and grants access to the five
+Terraform also creates the `dev` environment and grants access to the six
 Terraform apply pipelines. `terraform output pipeline_definitions` shows actual
 pipeline IDs and paths.
 
 ## One-click deployment
 
 See [One-click deployment](../one-click-deployment.md) for the Azure, FluxCD,
-and Cloudflare pipeline sequence, prerequisites, and retry steps.
+and Cloudflare pipeline sequence, deletion, prerequisites, and retry steps.
 
 ## FluxPay delivery
 
