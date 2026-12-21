@@ -59,6 +59,12 @@ locals {
       yaml_path      = ".azdo/infrastructure/terraform-dns.yml"
       default_branch = "refs/heads/develop"
     }
+    azure_devops_configure = {
+      name           = "Azure DevOps Configure"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/azure-devops-configure.yml"
+      default_branch = "refs/heads/develop"
+    }
   }
 
   build_pipelines = toset(["build_auth", "build_consumer", "build_sender"])

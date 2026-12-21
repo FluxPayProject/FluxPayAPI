@@ -1,6 +1,6 @@
 # Managed pipelines
 
-`pipelines.tf` creates ten pipelines using the `FluxPay` GitHub connection,
+`pipelines.tf` creates the maintained pipelines using the `FluxPay` GitHub connection,
 repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 
 - PR Validation Auth: `.azdo/pr-validation/pr-validation-auth.yml`
@@ -13,10 +13,15 @@ repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 - FluxCD Ansible: `.azdo/infrastructure/fluxcd-ansible.yml`
 - Terraform Destroy: `.azdo/infrastructure/terraform-destroy.yml`
 - Cloudflare DNS: `.azdo/infrastructure/terraform-dns.yml`
+- Cloudflare Drop: `.azdo/infrastructure/cloudflare-drop.yml`
+- Azure DevOps Configure: `.azdo/infrastructure/azure-devops-configure.yml`
 
 Terraform manages names, folders, repository connections and default branches.
 YAML owns CI/PR triggers. `pipeline_default_branch` defaults to `refs/heads/main`;
 override it with `TF_VAR_pipeline_default_branch` when needed.
+
+Azure DevOps Configure runs manually on `develop` and consumes the manually
+managed `FluxPay-secrets-manual-only` group. See [manual bootstrap and usage](README.md#azure-devops-configuration-pipeline).
 
 Terraform also creates the `dev` environment and grants access to the three
 infrastructure pipelines. `terraform output pipeline_definitions` shows actual
