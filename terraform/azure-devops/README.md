@@ -40,10 +40,12 @@ which remain the inputs to the other pipelines.
 ### Run the pipeline
 
 Run **Infrastructure → Azure DevOps Configure** manually on `develop`.
-The default run validates and plans changes. Select **Apply Terraform changes**
-when ready to apply. The pipeline uses the same state blob as local Terraform,
-`fluxpay.azdo.libraries.tfstate`, and keeps the saved plan on the agent.
-It fails before planning if a required value is missing.
+The **Azure DevOps Plan** stage always validates and plans changes. Select
+**Apply Terraform changes** to enable the **Azure DevOps Apply** stage, which
+runs after a successful Plan. Apply refreshes the plan against the current
+state on its own agent and applies that saved plan locally. Both stages use
+`fluxpay.azdo.libraries.tfstate`. It fails before planning if a required value
+is missing.
 
 When rotating a credential, update its manual source value and run the pipeline
 with Apply enabled. For example, changing `lib-manual-azure-client-secret`

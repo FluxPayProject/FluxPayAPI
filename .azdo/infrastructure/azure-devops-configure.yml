@@ -20,73 +20,27 @@ variables:
   - name: stateFile
     value: fluxpay.azdo.libraries.tfstate
 
+pool:
+  vmImage: ubuntu-latest
+
 stages:
-  - stage: Azure_DevOps_Configure
-    displayName: Configure Azure DevOps
+  - stage: Azure_DevOps_Plan
+    displayName: Azure DevOps Plan
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
     jobs:
-      - job: Terraform
-        pool:
-          vmImage: ubuntu-latest
+      - job: Terraform_Plan
         steps:
-          - checkout: self
-            fetchDepth: 0
+          - template: ../templates/azure-devops-configure-steps.yml
+            parameters:
+              operation: Plan
 
-          - task: TerraformInstaller@1.2.3
-            displayName: Install Terraform ${{ variables.terraformVersion }}
-            inputs:
-              terraformVersion: '${{ variables.terraformVersion }}'
-
-          - bash: |
-              set -euo pipefail
-              umask 077
-
-              for name in AZDO_PERSONAL_ACCESS_TOKEN ARM_SAS_TOKEN \
-                TF_VAR_github_pat TF_VAR_backend_sas_token TF_VAR_azure_client_secret \
-                TF_VAR_cloudflare_api_key TF_VAR_docker_hub_token TF_VAR_azure_acr_password \
-                TF_VAR_fluxcd_ansible_github_pat TF_VAR_ansible_vault_password \
-                TF_VAR_fluxpay_ghcr_user TF_VAR_fluxpay_ghcr_token TF_VAR_fluxpay_gitops_token \
-                TF_VAR_sonarcloud_token TF_VAR_snyk_token; do
-                value="${!name:-}"
-                if [[ -z "$value" || "$value" == '$('* ]]; then
-                  echo "Missing required manual variable for $name"
-                  exit 1
-                fi
-                printf '##vso[task.setsecret]%s\n' "$value"
-              done
-
-              terraform init -input=false -reconfigure \
-                -backend-config="storage_account_name=$TF_STORAGE_ACCOUNT" \
-                -backend-config="container_name=$TF_STORAGE_CONTAINER" \
-                -backend-config="key=$TF_STATE_FILE"
-              terraform fmt -check -recursive
-              terraform validate
-
-              plan_file="$AGENT_TEMPDIRECTORY/azure-devops.tfplan"
-              terraform plan -input=false -out="$plan_file"
-              if [[ "${APPLY_CHANGES,,}" == "true" ]]; then
-                terraform apply -input=false "$plan_file"
-              fi
-            displayName: Terraform Plan and optional Apply
-            workingDirectory: $(workingDirectory)
-            env:
-              APPLY_CHANGES: '${{ parameters.applyChanges }}'
-              TF_STORAGE_ACCOUNT: $(storageAccount)
-              TF_STORAGE_CONTAINER: $(storageContainer)
-              TF_STATE_FILE: $(stateFile)
-              AZDO_PERSONAL_ACCESS_TOKEN: $(lib-manual-azure-devops-pat)
-              ARM_SAS_TOKEN: $(lib-manual-backend-sas-token)
-              TF_VAR_backend_sas_token: $(lib-manual-backend-sas-token)
-              TF_VAR_github_pat: $(lib-manual-github-pat)
-              TF_VAR_azure_client_secret: $(lib-manual-azure-client-secret)
-              TF_VAR_cloudflare_api_key: $(lib-manual-cloudflare-api-key)
-              TF_VAR_docker_hub_token: $(lib-manual-docker-hub-token)
-              TF_VAR_azure_acr_password: $(lib-manual-azure-acr-password)
-              TF_VAR_fluxcd_ansible_github_pat: $(lib-manual-fluxcd-ansible-github-pat)
-              TF_VAR_ansible_vault_password: $(lib-manual-ansible-vault-password)
-              TF_VAR_fluxpay_ghcr_user: $(lib-manual-fluxpay-ghcr-user)
-              TF_VAR_fluxpay_ghcr_token: $(lib-manual-fluxpay-ghcr-token)
-              TF_VAR_fluxpay_gitops_token: $(lib-manual-fluxpay-gitops-token)
-              TF_VAR_manage_sonarcloud: 'true'
-              TF_VAR_sonarcloud_token: $(lib-manual-sonarcloud-token)
-              TF_VAR_snyk_token: $(lib-manual-snyk-token)
+  - stage: Azure_DevOps_Apply
+    displayName: Azure DevOps Apply
+    dependsOn: Azure_DevOps_Plan
+    condition: and(succeeded(), ${{ eq(parameters.applyChanges, true) }}, eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - job: Terraform_Apply
+        steps:
+          - template: ../templates/azure-devops-configure-steps.yml
+            parameters:
+              operation: Apply
