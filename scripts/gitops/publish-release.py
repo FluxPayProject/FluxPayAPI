@@ -69,7 +69,7 @@ def update_overlay(checkout, service, version, digest, *, existing_branch):
         print(f"Flux already references {service} {version}")
         return False
     if existing_branch and max(map(run_id, tags)) > run_id(version):
-        print(f"Skipping {service} {version}; a newer Azure run is already recorded")
+        print(f"Skipping {service} {version}; a newer CI run is already recorded")
         return False
 
     replace_values(sources_path, [(chart, "url", chart_url), (chart_ref, "tag", version)])
@@ -110,7 +110,7 @@ def publish(repository, service, version, source_commit, branch, digest):
 
         git("init", "--quiet")
         git("remote", "add", "origin", repository)
-        git("config", "user.name", "FluxPay Azure Pipelines")
+        git("config", "user.name", "FluxPay CI")
         git("config", "user.email", "fluxpay-ci@users.noreply.github.com")
 
         for attempt in range(3):
@@ -155,7 +155,7 @@ def main():
     if not re.fullmatch(r"https://github\.com/[\w.-]+/fluxcd-repository(?:\.git)?", args.repository):
         parser.error("--repository must be the HTTPS URL of fluxcd-repository on GitHub")
     if not run_id(args.version) or len(args.version) > 128:
-        parser.error("--version must be a valid Azure release tag")
+        parser.error("--version must be a valid CI release tag")
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         parser.error("--source-commit must be a Git SHA")
     if args.pull_request is not None and args.pull_request <= 0:

@@ -6,9 +6,10 @@ repository `FluxPayProject/FluxPayAPI` and hosted `Azure Pipelines` pool.
 - PR Validation Auth (disabled): `.azdo/pr-validation/pr-validation-auth.yml`
 - PR Validation Consumer (disabled): `.azdo/pr-validation/pr-validation-consumer.yml`
 - PR Validation Sender (disabled): `.azdo/pr-validation/pr-validation-sender.yml`
-- Build Auth: `.azdo/build/build-auth.yml`
-- Build Consumer: `.azdo/build/build-consumer.yml`
-- Build Sender: `.azdo/build/build-sender.yml`
+- Build Auth (disabled): `.azdo/build/build-auth.yml`
+- Build Consumer (disabled): `.azdo/build/build-consumer.yml`
+- Build Sender (disabled): `.azdo/build/build-sender.yml`
+- Security (main CI): `.azdo/security/security.yml`
 - One-click provision: `.azdo/infrastructure/one-click-provision.yml`
 - One-click delete: `.azdo/infrastructure/one-click-delete.yml`
 - Terraform Create: `.azdo/infrastructure/terraform-create.yml`
@@ -36,41 +37,30 @@ and Cloudflare pipeline sequence, deletion, prerequisites, and retry steps.
 
 ## FluxPay delivery
 
-Each service has a Build and PR Validation entry point using the same three
-stage templates: Docker → Helm → GitOps. Build keeps its branch and tag
-triggers and adds `develop`. PR Validation keeps service path filters and also
-watches the matching chart and deployment scripts.
-A run publishes one image and one chart with a shared GitVersion-based tag.
-GitOps updates that service's chart tag, image tag, and image digest in one
-commit. Concurrent service runs reapply their changes on top of the latest
-GitOps commit if a push races with another run.
+The Auth, Sender and Consumer GitHub Actions workflows call the shared
+`microservice-build.yml` workflow. Each release publishes one image and one chart
+with the same GitVersion-based version. GitOps updates the chart tag, image tag
+and image digest in one commit. Concurrent service runs retry their GitOps push
+against the latest commit.
 
-- Build publishes the image and chart on `main`, `develop`, and `v*` tags.
+- Builds from `main`, `develop` and `v*` tags publish images and charts.
   Only builds from `develop` update `fluxcd-repository/master`.
-  Build Auth skips the Security stage by default. Select **Run security scans**
-  when manually queuing it to run SonarCloud, Trivy, and Snyk Open Source.
-  [Scanner configuration and reports](README.md#sonarcloud)
-- All three PR Validation pipelines are disabled (FP-53). When re-enabled,
-  they run on same-repository PRs targeting `main` or `develop`.
-  Its CI credentials allow publication, so only use it for trusted
-  contributors. Fork triggers and secret sharing are disabled.
-  PRs use a separate Docker cache and commit versions to `preview/pr-<number>`.
-  Flux tracks its configured GitOps branch, so preview branches are version
-  records. A preview cluster would require its own Flux configuration.
+- Pull requests targeting `main` or `develop` run checks without publication.
+- The standalone Security pipeline runs SonarCloud, Trivy and Snyk on commits to
+  `main`. [Scanner configuration and reports](../terraform/azure-devops/README.md#sonarcloud)
+- Azure DevOps Build and PR Validation definitions are disabled. Their legacy
+  YAML is retained for reference.
 
 ### Rollout
 
-1. Supply the protected Terraform inputs `TF_VAR_fluxpay_ghcr_user`,
-   `TF_VAR_fluxpay_ghcr_token`, `TF_VAR_fluxpay_gitops_repository`, and
-   `TF_VAR_fluxpay_gitops_token`. Use separate credentials for package write
-   access and for Git contents write access to the GitOps repository.
-2. Make sure both API branches have the new YAML. Review and apply the
-   Terraform plan to grant the existing pipelines the new variable groups and
-   service connection permissions.
-3. Verify all three Build pipelines publish their respective image and chart
-   and that builds from `develop` commit the matching GitOps pins.
-4. Verify Flux reconciliation and rollout once the cluster is running. If a
-   release needs to be rolled back, revert its GitOps commit to restore the
-   previous chart and image pins together.
+1. Ensure the existing GitHub PAT has repository Secrets read and write permission.
+2. Review and apply the Azure DevOps Terraform plan to create the GitHub Actions
+   release secrets, disable the old Build definitions and create the Security
+   pipeline with its service permissions.
+3. Verify all three GitHub Actions workflows publish their respective images and
+   charts and that builds from `develop` commit the matching GitOps pins.
+4. Reconcile the GitOps repository changes to retire the AKS build agents.
+   Verify Flux rollout after the next `develop` build. Revert a release GitOps
+   commit to restore its previous chart and image pins together.
 
 Keep the legacy `Configure Platform` pipeline disabled.

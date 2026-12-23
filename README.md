@@ -65,30 +65,39 @@ Run **Infrastructure → One-click delete** on `develop` to remove the dev envir
 
 ## Continuous integration
 
-Azure Pipelines uses a shared template for Authorization, Sender, and Consumer builds. Build CI runs on `develop`, `main`, and `v*` tags. The separate PR pipelines validate changes targeting `develop` or `main`. GitHub Actions also runs service, Angular, and Docker Compose checks.
+GitHub Actions uses a shared reusable workflow for Authorization, Sender, and Consumer.
+Build CI runs on `develop`, `main`, and `v*` tags. Pull requests targeting
+`develop` or `main` run build and test checks. Angular and Docker Compose checks
+also run in GitHub Actions.
 
 ```mermaid
 flowchart LR
     Change["Commit or pull request"] --> Test["Restore cached NuGet packages<br/>and run service tests"]
-    Test --> Build["Build and publish image<br/>Docker Hub"]
+    Test -->|"main, develop, v* tags"| Build["Build and publish image<br/>Docker Hub"]
     Build --> Metadata["Release metadata<br/>Version and image digest"]
     Metadata --> Chart["Lint and publish OCI chart<br/>GHCR"]
     Chart -->|"develop"| Pins["Update dev GitOps pins"]
-    Chart -->|"Eligible PR"| Preview["Update GitOps preview branch"]
     Pins --> Apply["Flux reconciles AKS"]
 ```
 
-- **Build once, use many.** CI assigns a version from GitVersion and the Azure run ID, such as `1.0.1-104-run.1666`. The Helm stage reuses the release version. The GitOps update records the published artifacts so Flux can deploy them and operators can redeploy them during rollback without rebuilding.
-- **Cache-friendly builds.** Azure Pipelines caches NuGet packages. Docker Buildx imports registry cache layers across hosted agents. Build CI and PR validation export to separate cache tags, `buildcache-v2-release` and `buildcache-v2-pr`, and can import the shared `buildcache-v2` cache.
-- **Deployment rules.** Successful `develop` builds update dev GitOps pins. Eligible same-repository PRs publish versioned artifacts and update preview pins. Fork PRs skip publishing.
+- **Build once, use many.** CI assigns a shared release version from GitVersion and the GitHub Actions run ID. The Helm chart and Docker image use that version. GitOps records the image digest and versioned chart so operators can redeploy or roll back.
+- **Cache-friendly builds.** GitHub Actions caches NuGet packages. Docker Buildx imports registry cache layers and publishes release cache layers separately for `main` and release tags.
+- **Deployment rules.** Successful `develop` builds update dev GitOps pins. Pull requests run tests and Helm lint without publishing artifacts.
 
-[Build pipelines](.azdo/build/) · [PR validation](.azdo/pr-validation/) · [Shared pipeline templates](.azdo/templates/) · [GitHub Actions workflows](.github/workflows/)
+The Azure DevOps Configure pipeline manages the GitHub Actions repository
+secrets `DOCKER_HUB_USERNAME`, `DOCKER_HUB_TOKEN`, `GHCR_USER`,
+`GHCR_TOKEN`, and `GITOPS_TOKEN` through Terraform.
+The Docker Hub and GHCR credentials need publication access to the existing
+image and OCI chart repositories. The GitOps token needs contents write access
+to `FluxPayProject/fluxcd-repository`.
+
+[GitHub Actions workflows](.github/workflows/) · [Shared microservice workflow](.github/workflows/microservice-build.yml) · [Azure DevOps configuration](terraform/azure-devops/README.md)
 
 ## Security
 
-The Build Auth **Security** stage is off by default. Select **Run security scans**
-(`runSecurity`) when manually queuing Build Auth to run the three independent jobs.
-[Pipeline template](.azdo/templates/security-stage.yml)
+The separate Azure DevOps **Security** pipeline runs SonarCloud, Trivy and Snyk
+on commits to `main` using Microsoft-hosted agents.
+[Security pipeline](.azdo/security/security.yml)
 
 - **SonarCloud** analyzes the .NET solution and imports Sender and Consumer unit-test coverage. View code findings and the Quality Gate in the [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=FluxPayProject_FluxPayAPI).
 - **Trivy** scans repository dependencies, Dockerfiles, Helm charts, Kubernetes manifests, and Terraform. It skips `.deprecated`, logs findings as a warning, and publishes the full JSON as the `trivy-report` pipeline artifact. [Trivy setup and scope](terraform/azure-devops/README.md#trivy)

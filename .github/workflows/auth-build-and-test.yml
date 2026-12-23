@@ -1,48 +1,28 @@
 name: Build And Test Auth API
+
 on:
   push:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/sender/FluxPayAPI.Authorization.BusinessLogic/**
-      - src/sender/FluxPayAPI.Authorization.Presentation/**
-      - src/shared/FluxPayAPI.Shared.DTO/**
-      - src/shared/FluxPayAPI.Shared.Application/**
-      - .github/**
-
+    branches: [develop, main]
+    tags: ['v*']
   pull_request:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/sender/FluxPayAPI.Authorization.BusinessLogic/**
-      - src/sender/FluxPayAPI.Authorization.Presentation/**
-      - src/shared/FluxPayAPI.Shared.DTO/**
-      - src/shared/FluxPayAPI.Shared.Application/**
-      - .github/**
-
+    branches: [develop, main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test-dotnet:
     name: Auth Build
-    runs-on: ubuntu-latest
-
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.github/nuget-packages
-
-    steps:
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Auth Build
-        uses: ./.github/actions/build-and-test
-        with:
-          backendCsprojPath: "src/authorization/FluxPayAPI.Authorization.Presentation/FluxPayAPI.Authorization.Presentation.csproj"
-          buildConfiguration: "Release"
-          serviceName: "auth-api"
-          unitTestsProjectPath: "src/authorization/FluxPayAPI.Authorization.UnitTests"
-          creatingDatabase: 'true'
+    uses: ./.github/workflows/microservice-build.yml
+    with:
+      service: authorization
+      docker-script: scripts/dockerhub/build-auth.sh
+      backend-project: src/authorization/FluxPayAPI.Authorization.Presentation/FluxPayAPI.Authorization.Presentation.csproj
+      integration-tests: src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj
+    secrets:
+      docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
+      docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
+      ghcr-user: ${{ secrets.GHCR_USER }}
+      ghcr-token: ${{ secrets.GHCR_TOKEN }}
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}

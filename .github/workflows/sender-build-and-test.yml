@@ -1,55 +1,29 @@
 name: Build And Test Sender API
+
 on:
   push:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/sender/FluxPayAPI.Sender.Application/**
-      - src/sender/FluxPayAPI.Sender.BusinessLogic/**
-      - src/sender/FluxPayAPI.Sender.Domain/**
-      - src/sender/FluxPayAPI.Sender.IntegrationTests/**
-      - src/sender/FluxPayAPI.Sender.Presentation/**
-      - src/sender/FluxPayAPI.Sender.UnitTests/**
-      - .github/**
-
+    branches: [develop, main]
+    tags: ['v*']
   pull_request:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/sender/FluxPayAPI.Sender.Application/**
-      - src/sender/FluxPayAPI.Sender.BusinessLogic/**
-      - src/sender/FluxPayAPI.Sender.Domain/**
-      - src/sender/FluxPayAPI.Sender.IntegrationTests/**
-      - src/sender/FluxPayAPI.Sender.Presentation/**
-      - src/sender/FluxPayAPI.Sender.UnitTests/**
-      - src/shared/FluxPayAPI.Shared.DTO/**
-      - src/shared/FluxPayAPI.Shared.Application/**
-      - .github/**
-
+    branches: [develop, main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test-dotnet:
     name: Sender Build
-    runs-on: ubuntu-latest
-
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.github/nuget-packages
-
-    steps:
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Sender Build
-        uses: ./.github/actions/build-and-test
-        with:
-          backendCsprojPath: "src/sender/FluxPayAPI.Sender.Presentation/FluxPayAPI.Sender.Presentation.csproj"
-          unitTestsProjectPath: "src/sender/FluxPayAPI.Sender.UnitTests"
-          integrationTestsProjectPath: "src/sender/FluxPayAPI.Sender.IntegrationTests"
-          buildConfiguration: "Release"
-          serviceName: "sender-api"
-          creatingDatabase: "true"
+    uses: ./.github/workflows/microservice-build.yml
+    with:
+      service: sender
+      docker-script: scripts/dockerhub/build-sender.sh
+      backend-project: src/sender/FluxPayAPI.Sender.Presentation/FluxPayAPI.Sender.Presentation.csproj
+      integration-tests: src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj
+      unit-tests: src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj
+    secrets:
+      docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
+      docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
+      ghcr-user: ${{ secrets.GHCR_USER }}
+      ghcr-token: ${{ secrets.GHCR_TOKEN }}
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}

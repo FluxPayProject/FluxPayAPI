@@ -1,7 +1,8 @@
 # Azure DevOps Terraform
 
 Creates variable groups, YAML pipelines, service connections and the `dev`
-environment in the existing FluxPay Azure DevOps project.
+environment in the existing FluxPay Azure DevOps project, and manages
+GitHub Actions release secrets in the FluxPayAPI repository.
 
 ## Azure DevOps configuration pipeline
 
@@ -9,7 +10,8 @@ The **Azure DevOps Configure** pipeline applies this Terraform root to the exist
 Azure DevOps state. It reads the original credentials from one manually managed
 variable group and passes them to Terraform through `TF_VAR_*` environment variables.
 Terraform creates or updates the existing variable groups and service connections,
-which remain the inputs to the other pipelines.
+which remain the inputs to the other pipelines. It also creates or updates the
+GitHub Actions release secrets from the same manual variable group.
 
 ### Manual bootstrap
 
@@ -46,6 +48,21 @@ runs after a successful Plan. Apply refreshes the plan against the current
 state on its own agent and applies that saved plan locally. Both stages use
 `fluxpay.azdo.libraries.tfstate`. It fails before planning if a required value
 is missing.
+
+Terraform manages the GitHub Actions repository secrets for the microservice
+builds using the existing manual credentials:
+
+| GitHub Actions secret | Terraform input |
+| --- | --- |
+| `DOCKER_HUB_USERNAME` | `docker_hub_username` |
+| `DOCKER_HUB_TOKEN` | `docker_hub_token` |
+| `GHCR_USER` | `fluxpay_ghcr_user` |
+| `GHCR_TOKEN` | `fluxpay_ghcr_token` |
+| `GITOPS_TOKEN` | `fluxpay_gitops_token` |
+
+The GitHub PAT must have repository Secrets read and write permission.
+The protected Azure DevOps Terraform state and saved plans contain sensitive
+credential values, so access must remain restricted.
 
 When rotating a credential, update its manual source value and run the pipeline
 with Apply enabled. For example, changing `lib-manual-azure-client-secret`
@@ -121,7 +138,7 @@ state backups and saved plans must stay out of Git and have restricted access.
 In GitHub, open `Settings > Developer settings > Personal access tokens >
 Fine-grained tokens > Generate new token` and select:
 
-- Resource owner: `FluxPay`.
+- Resource owner: `FluxPayProject`.
 - Repository access: `Only select repositories` → `FluxPayProject/FluxPayAPI`.
 - An explicit expiration; obtain organization approval if required.
 
@@ -131,6 +148,7 @@ Under **Repository permissions**, enable only:
 - **Pull requests — Read-only:** read PR metadata and changed files.
 - **Commit statuses — Read and write:** publish build results on commits.
 - **Webhooks — Read and write:** configure CI and PR triggers.
+- **Secrets — Read and write:** manage GitHub Actions repository secrets.
 - **Metadata — Read-only:** included automatically by GitHub.
 
 Leave other permissions unselected, including Actions, Workflows, Checks,
@@ -139,7 +157,7 @@ repository access must also allow webhook management; token permissions cannot
 elevate it. Fine-grained tokens have restrictions for outside collaborators.
 
 `AZDO_PERSONAL_ACCESS_TOKEN` creates Azure DevOps resources;
-`TF_VAR_github_pat` authenticates their GitHub connection. PAT reporting uses
+`TF_VAR_github_pat` authenticates their GitHub connection and manages GitHub Actions secrets. PAT reporting uses
 commit statuses, not GitHub App Checks.
 
 References: [Microsoft: GitHub authentication](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/secure-access-to-repos?view=azure-devops#authentication-to-github-repositories),
@@ -151,11 +169,10 @@ Manage the SonarQube Cloud project and its
 [quality gate](../sonarcloud/README.md) in the dedicated Terraform root.
 
 Apply the SonarQube Cloud Terraform configuration to disable Automatic Analysis
-before running Build Auth with the scanner enabled. To opt in to the Security
-stage, select **Run security scans** (`runSecurity`) when manually queuing the
-pipeline.
+before running the standalone Security pipeline, which runs on commits to
+`main`.
 
-For the Build Auth service connection, set `TF_VAR_manage_sonarcloud=true`
+For the Security service connection, set `TF_VAR_manage_sonarcloud=true`
 and supply `TF_VAR_sonarcloud_token` when applying this Azure DevOps root.
 Keep management enabled once Terraform manages the connection.
 The connection is protected by `prevent_destroy`.
@@ -163,7 +180,7 @@ The connection is protected by `prevent_destroy`.
 ## Trivy
 
 Terraform installs the Aqua Trivy extension at the organization level. The
-Build Auth Security stage scans the checked-out repository for dependency
+Security pipeline scans the checked-out repository for dependency
 vulnerabilities and misconfigurations in Dockerfiles, Helm charts, Kubernetes
 manifests, and Terraform. It generates NuGet lock files during restore and skips
 `.deprecated`. This job covers repository files. Scanning built images or live
@@ -176,10 +193,10 @@ produce a warning. Scanner execution errors fail the Trivy job.
 
 Supply a UUID-format Snyk API token through `TF_VAR_snyk_token` in the protected
 environment before applying this root. Terraform installs the Snyk Security Scan extension, creates
-`Snyk_Service_Connection`, and authorizes Build Auth to use it. The connection is
+`Snyk_Service_Connection`, and authorizes Security to use it. The connection is
 protected by `prevent_destroy`.
 
-Open **Snyk Report** on the Build Auth run to view project-level findings for
+Open **Snyk Report** on the Security run to view project-level findings for
 `FluxPayAPI.sln` and `FluxPay.Client`. The scans include transitive dependencies
 and npm dev dependencies. Findings are report-only and Snyk Monitor is disabled.
 
