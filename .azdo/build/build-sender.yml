@@ -18,13 +18,14 @@ variables:
     value: 'false'
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: FluxPay-AKS
 
 stages:
   - template: ../templates/docker-build-stage.yml
     parameters:
       stageName: 'Build_Test_Push_${{ variables.appName }}'
       docker:
+        cleanupDocker: true
         jobName: 'Build_Test_Push_${{ variables.appName }}'
         solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
         buildConfiguration: 'Release'

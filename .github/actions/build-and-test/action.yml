@@ -23,11 +23,6 @@ inputs:
     description: 'Service name'
     required: true
 
-  creatingDatabase:
-    description: 'Creating database in docker container'
-    required: false
-    default: 'false'
-
 runs:
   using: "composite"
 
@@ -49,7 +44,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ env.NUGET_PACKAGES }}
-        key: ${{ runner.os }}.nuget.${{ hashFiles('**/*.csproj') }}
+        key: ${{ runner.os }}.nuget.${{ hashFiles('nuget.config', '**/*.csproj') }}
 
     - name: Restore Nuget Packages
       run: dotnet restore --verbosity minimal
@@ -57,19 +52,19 @@ runs:
 
     - name: Build .NET Project
       run: |
-        dotnet build --no-restore /p:ContinuousIntegrationBuild=true -c ${{ inputs.buildConfiguration }}
+        dotnet build --no-restore /p:ContinuousIntegrationBuild=true -p:Version="$GitVersion_SemVer" -c ${{ inputs.buildConfiguration }}
       shell: bash
 
     - name: Run unit tests
       if: ${{ inputs.unitTestsProjectPath != '' }}
       run: |
-        dotnet test ${{ inputs.unitTestsProjectPath }} -c ${{ inputs.buildConfiguration }} --no-build
+        dotnet test ${{ inputs.unitTestsProjectPath }} -c ${{ inputs.buildConfiguration }} --no-build --collect "Code Coverage"
       shell: bash
 
     - name: Run integration tests
       if: ${{ inputs.integrationTestsProjectPath != '' }}
       run: |
-        dotnet test ${{ inputs.integrationTestsProjectPath }} -c ${{ inputs.buildConfiguration }} --no-build
+        dotnet test ${{ inputs.integrationTestsProjectPath }} -c ${{ inputs.buildConfiguration }} --no-build --collect "Code Coverage"
       shell: bash
 
     - name: Publish .NET Project

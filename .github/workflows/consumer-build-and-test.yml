@@ -2,55 +2,28 @@ name: Build And Test Consumer API
 
 on:
   push:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/consumer/FluxPayAPI.Consumer.Application/**
-      - src/consumer/FluxPayAPI.Consumer.BusinessLogic/**
-      - src/consumer/FluxPayAPI.Consumer.Domain/**
-      - src/consumer/FluxPayAPI.Consumer.IntegrationTests/**
-      - src/consumer/FluxPayAPI.Consumer.Presentation/**
-      - src/consumer/FluxPayAPI.Consumer.UnitTests/**
-      - .github/**
-
+    branches: [develop, main]
+    tags: ['v*']
   pull_request:
-    branches:
-      - develop
-      - main
-    paths:
-      - src/consumer/FluxPayAPI.Consumer.Application/**
-      - src/consumer/FluxPayAPI.Consumer.BusinessLogic/**
-      - src/consumer/FluxPayAPI.Consumer.Domain/**
-      - src/consumer/FluxPayAPI.Consumer.IntegrationTests/**
-      - src/consumer/FluxPayAPI.Consumer.Presentation/**
-      - src/consumer/FluxPayAPI.Consumer.UnitTests/**
-      - src/shared/FluxPayAPI.Shared.DTO/**
-      - src/shared/FluxPayAPI.Shared.Application/**
-      - .github/**
-
+    branches: [develop, main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test-dotnet:
     name: Consumer Build
-    runs-on: ubuntu-latest
-
-    env:
-      NUGET_PACKAGES: ${{ github.workspace }}/.github/nuget-packages
-
-    steps:
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Consumer Build
-        uses: ./.github/actions/build-and-test
-        with:
-          backendCsprojPath: "src/consumer/FluxPayAPI.Consumer.Presentation/FluxPayAPI.Consumer.Presentation.csproj"
-          unitTestsProjectPath: "src/consumer/FluxPayAPI.Consumer.UnitTests"
-          integrationTestsProjectPath: "src/consumer/FluxPayAPI.Consumer.IntegrationTests"
-          buildConfiguration: "Release"
-          serviceName: "consumer-api"
-          creatingDatabase: "true"
+    uses: ./.github/workflows/microservice-build.yml
+    with:
+      service: consumer
+      docker-script: scripts/dockerhub/build-consumer.sh
+      backend-project: src/consumer/FluxPayAPI.Consumer.Presentation/FluxPayAPI.Consumer.Presentation.csproj
+      integration-tests: src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj
+      unit-tests: src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj
+    secrets:
+      docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
+      docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
+      ghcr-user: ${{ secrets.GHCR_USER }}
+      ghcr-token: ${{ secrets.GHCR_TOKEN }}
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}

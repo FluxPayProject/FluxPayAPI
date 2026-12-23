@@ -17,7 +17,7 @@ variable "github_repository_id" {
 }
 
 variable "github_pat" {
-  description = "GitHub PAT used to create the repository service connection; see DEVELOPER_ACCESS.md for required permissions."
+  description = "GitHub PAT used to create the repository service connection and manage Actions secrets; see DEVELOPER_ACCESS.md for required permissions."
   type        = string
   sensitive   = true
   nullable    = false

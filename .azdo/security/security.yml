@@ -1,16 +1,20 @@
-parameters:
-  - name: solution
-    type: string
+trigger:
+  branches:
+    include:
+      - main
+  tags:
+    exclude:
+      - "*"
 
-  - name: runSecurity
-    type: boolean
-    default: false
+pr: none
 
 stages:
   - stage: Security
     displayName: Security
+    pool:
+      vmImage: ubuntu-latest
     dependsOn: []
-    condition: and(succeeded(), ${{ eq(parameters.runSecurity, true) }}, ne(variables['System.PullRequest.IsFork'], 'True'))
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'))
     variables:
       NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
     jobs:
@@ -29,6 +33,11 @@ stages:
                 nuget | "$(Agent.OS)" | nuget.config
               path: $(NUGET_PACKAGES)
 
+          - task: UseDotNet@2
+            displayName: Use .NET 10 SDK
+            inputs:
+              version: '10.0.x'
+
           - task: SonarCloudPrepare@5.0.0
             inputs:
               SonarCloud: SonarCloud_Service_Connection
@@ -45,7 +54,7 @@ stages:
             displayName: Build solution for SonarCloud
             inputs:
               command: build
-              projects: '${{ parameters.solution }}'
+              projects: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
               arguments: --configuration Release --verbosity minimal
 
           - task: DotNetCoreCLI@2
@@ -90,7 +99,7 @@ stages:
             inputs:
               command: custom
               custom: restore
-              projects: '${{ parameters.solution }}'
+              projects: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
               arguments: --use-lock-file
 
           - task: trivy@2.7.101
@@ -145,7 +154,7 @@ stages:
             inputs:
               command: custom
               custom: restore
-              projects: '${{ parameters.solution }}'
+              projects: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
 
           - task: SnykSecurityScan@1.12.4
             displayName: Scan NuGet dependencies

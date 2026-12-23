@@ -17,6 +17,8 @@ stages:
       - group: FluxPay_GitOps_Writer
     jobs:
       - job: UpdateFlux
+        workspace:
+          clean: all
         steps:
           - checkout: self
             fetchDepth: 1

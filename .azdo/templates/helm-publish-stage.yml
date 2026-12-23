@@ -12,6 +12,8 @@ stages:
       - group: FluxPay_GHCR_Publisher
     jobs:
       - job: PublishChart
+        workspace:
+          clean: all
         steps:
           - checkout: self
             fetchDepth: 1

@@ -21,7 +21,7 @@ public class CreateUserTestSuccess(TestFixture fixture) : TestBase(fixture)
         user.Email.Should().Be(createUserCommand.Email);
         user.UserRole.Should().Be(createUserCommand.UserRole);
         user.UserStatus.Should().Be(createUserCommand.UserStatus);
-        var wallet = await Fixture.DatabaseContextFixture.WalletEntities.FindAsync(user.WalletId);
+        var wallet = await Fixture.DatabaseContextFixture.WalletEntities.FindAsync([user.WalletId], TestContext.Current.CancellationToken);
         wallet.Balance.Should().Be(0);
     }
 

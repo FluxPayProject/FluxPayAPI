@@ -37,3 +37,8 @@ variable "aks_node_resource_group_name" {
   type        = string
   description = "Name of the AKS-managed node resource group."
 }
+
+variable "ci_node_pool_vm_size" {
+  type        = string
+  description = "Virtual machine size for the dedicated Azure DevOps CI node pool."
+}

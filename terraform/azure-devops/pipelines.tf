@@ -1,34 +1,46 @@
 locals {
   pipelines = {
     pr_validation_auth = {
-      name      = "PR Validation Auth"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-auth.yml"
+      name         = "PR Validation Auth"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-auth.yml"
+      queue_status = "disabled"
     }
     pr_validation_sender = {
-      name      = "PR Validation Sender"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-sender.yml"
+      name         = "PR Validation Sender"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-sender.yml"
+      queue_status = "disabled"
     }
     pr_validation_consumer = {
-      name      = "PR Validation Consumer"
-      folder    = "\\PR Validation"
-      yaml_path = ".azdo/pr-validation/pr-validation-consumer.yml"
+      name         = "PR Validation Consumer"
+      folder       = "\\PR Validation"
+      yaml_path    = ".azdo/pr-validation/pr-validation-consumer.yml"
+      queue_status = "disabled"
     }
     build_auth = {
-      name      = "Build Auth"
-      folder    = "\\Build"
-      yaml_path = ".azdo/build/build-auth.yml"
+      name         = "Build Auth"
+      folder       = "\\Build"
+      yaml_path    = ".azdo/build/build-auth.yml"
+      queue_status = "disabled"
     }
     build_sender = {
-      name      = "Build Sender"
-      folder    = "\\Build"
-      yaml_path = ".azdo/build/build-sender.yml"
+      name         = "Build Sender"
+      folder       = "\\Build"
+      yaml_path    = ".azdo/build/build-sender.yml"
+      queue_status = "disabled"
     }
     build_consumer = {
-      name      = "Build Consumer"
-      folder    = "\\Build"
-      yaml_path = ".azdo/build/build-consumer.yml"
+      name         = "Build Consumer"
+      folder       = "\\Build"
+      yaml_path    = ".azdo/build/build-consumer.yml"
+      queue_status = "disabled"
+    }
+    security = {
+      name           = "Security"
+      folder         = "\\Security"
+      yaml_path      = ".azdo/security/security.yml"
+      default_branch = "refs/heads/main"
     }
     one_click_provision = {
       name           = "One-click provision"
@@ -170,11 +182,13 @@ locals {
 resource "azuredevops_build_definition" "pipeline" {
   for_each = local.pipelines
 
+  depends_on = [github_actions_secret.release]
+
   project_id      = var.project_id
   name            = each.value.name
   path            = each.value.folder
   agent_pool_name = "Azure Pipelines"
-  queue_status    = "enabled"
+  queue_status    = lookup(each.value, "queue_status", "enabled")
 
   ci_trigger {
     use_yaml = true
@@ -254,14 +268,14 @@ resource "azuredevops_pipeline_authorization" "sonarcloud" {
   project_id  = var.project_id
   resource_id = azuredevops_serviceendpoint_sonarcloud.sonarcloud[0].id
   type        = "endpoint"
-  pipeline_id = azuredevops_build_definition.pipeline["build_auth"].id
+  pipeline_id = azuredevops_build_definition.pipeline["security"].id
 }
 
 resource "azuredevops_pipeline_authorization" "snyk" {
   project_id  = var.project_id
   resource_id = azuredevops_serviceendpoint_snyk.snyk.id
   type        = "endpoint"
-  pipeline_id = azuredevops_build_definition.pipeline["build_auth"].id
+  pipeline_id = azuredevops_build_definition.pipeline["security"].id
 }
 
 resource "azuredevops_pipeline_authorization" "variable_group" {

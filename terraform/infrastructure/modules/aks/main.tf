@@ -31,3 +31,21 @@ resource "azurerm_kubernetes_cluster" "aks" {
     network_policy = "azure"
   }
 }
+
+resource "azurerm_kubernetes_cluster_node_pool" "ci" {
+  name                  = "ci"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
+  vm_size               = var.ci_node_pool_vm_size
+  mode                  = "User"
+  node_count            = 3
+  os_disk_size_gb       = 64
+  os_disk_type          = "Managed"
+  node_labels = {
+    workload = "azure-devops"
+  }
+  node_taints = ["workload=azure-devops:NoSchedule"]
+
+  upgrade_settings {
+    max_surge = "1"
+  }
+}
