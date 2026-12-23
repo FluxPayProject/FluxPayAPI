@@ -22,7 +22,6 @@ module "aks" {
   resource_group_location      = azurerm_resource_group.public.location
   resource_group_name          = azurerm_resource_group.public.name
   system_node_count            = var.system_node_count
-  ci_node_pool_vm_size         = var.ci_node_pool_vm_size
 }
 
 module "configure_acr_access" {

@@ -62,9 +62,3 @@ variable "acr_resource_group_name" {
   description = "Resource group containing the existing Azure Container Registry."
   default     = "rg-acr-d01"
 }
-
-variable "ci_node_pool_vm_size" {
-  type        = string
-  description = "Virtual machine size for the dedicated Azure DevOps CI node pool."
-  default     = "Standard_D2as_v5"
-}
