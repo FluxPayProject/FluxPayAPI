@@ -13,7 +13,7 @@ parameters:
   - name: runSecurity
     displayName: Run security scans
     type: boolean
-    default: false
+    default: true
 
 variables:
   - name: DOCKER_BUILDKIT
@@ -24,7 +24,7 @@ variables:
     value: 'false'
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: FluxPay-AKS
 
 stages:
   - template: ../templates/security-stage.yml
@@ -35,6 +35,7 @@ stages:
     parameters:
       stageName: 'Build_Test_Push_${{ variables.appName }}'
       docker:
+        cleanupDocker: true
         jobName: 'Build_Test_Push_${{ variables.appName }}'
         solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
         buildConfiguration: 'Release'

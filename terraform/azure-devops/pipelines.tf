@@ -176,7 +176,7 @@ resource "azuredevops_build_definition" "pipeline" {
   project_id      = var.project_id
   name            = each.value.name
   path            = each.value.folder
-  agent_pool_name = "Azure Pipelines"
+  agent_pool_name = contains(local.build_pipelines, each.key) ? azuredevops_agent_queue.aks_ci.name : "Azure Pipelines"
   queue_status    = lookup(each.value, "queue_status", "enabled")
 
   ci_trigger {

@@ -43,8 +43,14 @@ parameters:
   - name: scriptFile
     type: string
 
+  - name: cleanupDocker
+    type: boolean
+    default: false
+
 jobs:
   - job: ${{ parameters.jobName }}
+    workspace:
+      clean: all
     displayName: ${{ parameters.jobName }}
     condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
     variables:
@@ -163,3 +169,19 @@ jobs:
       - publish: $(Pipeline.Workspace)/release
         artifact: release
         displayName: Publish release metadata
+
+      - ${{ if eq(parameters.cleanupDocker, true) }}:
+          - task: Docker@2
+            displayName: 'Docker Hub Logout'
+            condition: always()
+            inputs:
+              command: logout
+              containerRegistry: ${{ parameters.dockerServiceConnection }}
+
+          - bash: |
+              set -euo pipefail
+              docker ps -aq | xargs -r docker rm -f
+              docker system prune --all --force
+              docker volume prune --all --force
+            displayName: Clean up CI Docker resources
+            condition: always()

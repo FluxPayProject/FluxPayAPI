@@ -4,11 +4,13 @@ parameters:
 
   - name: runSecurity
     type: boolean
-    default: false
+    default: true
 
 stages:
   - stage: Security
     displayName: Security
+    pool:
+      vmImage: ubuntu-latest
     dependsOn: []
     condition: and(succeeded(), ${{ eq(parameters.runSecurity, true) }}, ne(variables['System.PullRequest.IsFork'], 'True'))
     variables:

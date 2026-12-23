@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 ### Changed
 
 - FP-53. Disable PR Validation pipelines
+- FP-57. Configure Azure DevOps agent pool on AKS
 
 ## [2.2.0] - 21-Dec-2026
 
