@@ -1,3 +1,5 @@
+#nullable enable
+
 using MassTransit;
 using Prometheus;
 
