@@ -18,6 +18,19 @@ public static class OperationalLogging
             .AddConsoleFormatter<OperationalFormatter, ConsoleFormatterOptions>();
     }
 
+    // MassTransit creates send and consume activities only when its source has a listener.
+    public static ActivityListener ListenToMessageActivities()
+    {
+        var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == MassTransit.Logging.DiagnosticHeaders.DefaultListenerName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.PropagationData,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.PropagationData
+        };
+        ActivitySource.AddActivityListener(listener);
+        return listener;
+    }
+
     public static void UseFluxPayRequestLogging(this WebApplication app)
     {
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("FluxPayAPI.Http");

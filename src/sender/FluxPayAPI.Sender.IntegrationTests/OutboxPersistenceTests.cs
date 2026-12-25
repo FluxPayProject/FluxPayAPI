@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using FluxPayAPI.Shared.Application.Logging;
 using FluxPayAPI.TestSupport;
 using FluentAssertions;
 using FluxPayAPI.Sender.BusinessLogic.CommandHandlers;
@@ -22,7 +24,8 @@ public class OutboxPersistenceTests(PostgreSqlFixture fixture)
         if (string.IsNullOrWhiteSpace(externalConnection))
             externalConnection = await fixture.GetIsolatedConnectionStringAsync();
 
-        var delivered = new TaskCompletionSource<UserCreatedEventMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var listener = OperationalLogging.ListenToMessageActivities();
+        var delivered = new TaskCompletionSource<(UserCreatedEventMessage Message, ActivityTraceId? TraceId)>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var host = Host.CreateDefaultBuilder().ConfigureServices(services =>
         {
             services.AddSingleton(delivered);
@@ -42,11 +45,14 @@ public class OutboxPersistenceTests(PostgreSqlFixture fixture)
         }).Build();
 
         var userId = Guid.NewGuid().ToString();
+        ActivityTraceId traceId;
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
             await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
             var handler = scope.ServiceProvider.GetRequiredService<CreateUserCommandHandler>();
+            using var request = new Activity("CreateUser").SetIdFormat(ActivityIdFormat.W3C).Start();
+            traceId = request.TraceId;
             var result = await handler.HandleAsync(new CreateUserCommand(userId, "test@example.com", UserRole.User, UserStatus.Active));
             result.IsSuccess.Should().BeTrue();
             (await db.UserCreatedEvents.CountAsync(x => x.UserId == userId, TestContext.Current.CancellationToken)).Should().Be(1);
@@ -55,16 +61,17 @@ public class OutboxPersistenceTests(PostgreSqlFixture fixture)
         }
 
         await host.StartAsync(TestContext.Current.CancellationToken);
-        var message = await delivered.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        var (message, receivedTraceId) = await delivered.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         message.UserId.Should().Be(userId);
+        receivedTraceId.Should().Be(traceId);
         await host.StopAsync(TestContext.Current.CancellationToken);
     }
 
-    public class ProbeConsumer(TaskCompletionSource<UserCreatedEventMessage> delivered) : IConsumer<UserCreatedEventMessage>
+    public class ProbeConsumer(TaskCompletionSource<(UserCreatedEventMessage Message, ActivityTraceId? TraceId)> delivered) : IConsumer<UserCreatedEventMessage>
     {
         public Task Consume(ConsumeContext<UserCreatedEventMessage> context)
         {
-            delivered.TrySetResult(context.Message);
+            delivered.TrySetResult((context.Message, Activity.Current?.TraceId));
             return Task.CompletedTask;
         }
     }

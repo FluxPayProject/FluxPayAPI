@@ -79,6 +79,7 @@ builder.Services.AddMassTransit(config =>
 
 
 var app = builder.Build();
+using var messageActivities = OperationalLogging.ListenToMessageActivities();
 
 IdentityModelEventSource.ShowPII = false;
 
