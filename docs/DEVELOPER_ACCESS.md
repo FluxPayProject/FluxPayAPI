@@ -1,6 +1,6 @@
 # Azure DevOps access and maintenance
 
-For setup, secret inputs and GitHub PAT permissions, see the [README](README.md).
+For setup, secret inputs and GitHub PAT permissions, see the [README](../terraform/azure-devops/README.md).
 
 ## Access
 

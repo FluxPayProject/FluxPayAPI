@@ -45,7 +45,7 @@ fluxcd-repository/
 └── .sops.yaml            # Encryption rules and the public age recipient
 ```
 
-Flux uses `dependsOn` to wait for platform dependencies before deploying workloads. The application overlay defines separate Helm releases for Authorization, Sender, and Consumer, with dev settings and version pins. [Platform guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md) · [Application deployment guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/applications.md)
+Flux uses `dependsOn` to wait for platform dependencies before deploying workloads. The application overlay defines separate Helm releases for Authorization, Sender, and Consumer, with dev settings and version pins. [Platform guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/AKS-PLATFORM.md) · [Application deployment guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/APPLICATIONS.md)
 
 **Secrets.** SOPS encrypts selected Kubernetes Secret values with age before they are committed. The Ansible Vault supplies the private age key at bootstrap. Flux reads it from the `sops-age` Secret and decrypts manifests during reconciliation. PostgreSQL and RabbitMQ credential Secrets are supplied separately. [SOPS + age setup](https://github.com/FluxPayProject/fluxcd-repository/blob/master/SOPS-AGE.md)
 
@@ -61,7 +61,7 @@ Run **Infrastructure → One-click provision** on `develop` in Azure DevOps. The
 
 Run **Infrastructure → One-click delete** on `develop` to remove the dev environment. It deletes managed Cloudflare DNS records before destroying AKS.
 
-[Prerequisites, verification, deletion and retry instructions](terraform/one-click-deployment.md)
+[Prerequisites, verification, deletion and retry instructions](docs/ONE-CLICK-DEPLOYMENT.md)
 
 ## Continuous integration
 
@@ -110,9 +110,12 @@ on commits to `main` using Microsoft-hosted agents.
 
 ## Monitoring and observability
 
-The [dev AKS metrics design](docs/monitoring/README.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
+The [dev AKS metrics design](docs/monitoring/METRICS.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
 
-For dev monitoring, open [Grafana](https://fluxpay-grafana.razumovsky.me), [Prometheus Targets](https://fluxpay-prometheus.razumovsky.me/targets), [Prometheus Rules](https://fluxpay-prometheus.razumovsky.me/rules), or [Alertmanager](https://fluxpay-alertmanager.razumovsky.me/#/alerts). The [FluxCD monitoring guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/monitoring.md) contains dashboard links, Grafana sign-in instructions, deployment verification and troubleshooting.
+- [Logging](docs/monitoring/LOGGING.md) — Centralized logging with Alloy and Loki, structured .NET logs and Grafana searches.
+- [Tracing](docs/monitoring/TRACING.md) — OpenTelemetry and Tempo for HTTP/gRPC calls, the transactional outbox and RabbitMQ.
+
+For dev monitoring, open [Grafana](https://fluxpay-grafana.razumovsky.me), [Prometheus Targets](https://fluxpay-prometheus.razumovsky.me/targets), [Prometheus Rules](https://fluxpay-prometheus.razumovsky.me/rules), or [Alertmanager](https://fluxpay-alertmanager.razumovsky.me/#/alerts). The [FluxCD metrics guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/monitoring/METRICS.md) contains dashboard links, Grafana sign-in instructions, deployment verification and troubleshooting.
 
 ## Technology stack
 
@@ -125,7 +128,7 @@ Versions below reflect repository configuration.
 - **Delivery:** Azure DevOps, GitHub Actions, Docker Buildx, Docker Hub, GHCR, Ansible, Flux Operator 0.64.0 (chart), FluxCD 2.10.1, Helm, Kustomize, SOPS, and age.
 - **Testing and maintenance:** xUnit v3, SonarCloud, and Renovate.
 
-For a local manual happy-path check, follow the [smoke testing guide](docs/smoke-testing.md).
+For a local manual happy-path check, follow the [smoke testing guide](docs/SMOKE-TESTING.md).
 
 ## Useful links
 

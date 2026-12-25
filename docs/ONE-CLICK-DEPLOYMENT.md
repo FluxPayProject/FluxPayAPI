@@ -7,17 +7,17 @@ apply stages use the `dev` environment and honor any checks configured there.
 
 ## Prerequisites
 
-- Provision the pipeline definitions and their permissions using Azure DevOps Terraform. [Azure DevOps setup](azure-devops/README.md)
+- Provision the pipeline definitions and their permissions using Azure DevOps Terraform. [Azure DevOps setup](../terraform/azure-devops/README.md)
 - Give **One-click provision** and **Terraform Create** Azure credentials through `Terraform_Azure_Credentials`
   and access to the existing ACR `acrsharedd01` to assign `AcrPull`. Both Terraform
   pipelines use the Azure Storage backend in `Terraform_Backend_StateFile_Settings`.
-  [Azure infrastructure setup](infrastructure/README.md)
+  [Azure infrastructure setup](../terraform/infrastructure/README.md)
 - Give **One-click provision** and **FluxCD Ansible** access to AKS through `Azure_Connection`, access to the
   playbook through `FluxCD_Ansible_GitHub`, and `ANSIBLE_VAULT_PASSWORD` through
   `FluxCD_Ansible_Vault`. The encrypted Vault supplies Flux's GitOps SSH key and
   SOPS age key. [Ansible bootstrap setup](https://github.com/FluxPayProject/fluxcd-operator-install-ansible#azure-pipelines)
 - Give **One-click provision** and **Cloudflare DNS** a DNS token for the existing `razumovsky.me` zone through
-  `Cloudflare_API_Key`. [Cloudflare setup](cloudflare/README.md)
+  `Cloudflare_API_Key`. [Cloudflare setup](../terraform/cloudflare/README.md)
 
 ## Deployment flow
 
@@ -27,7 +27,7 @@ apply stages use the `dev` environment and honor any checks configured there.
   `azure.tfstate`. The Azure Apply stage precedes bootstrap, which uses
   matching settings (`rg-aks-d01` and `my-aks-cluster-d01`) to obtain a temporary
   kubeconfig. Update those settings together with any Terraform naming changes.
-  [Terraform outputs](infrastructure/environments/dev/outputs.tf) · [Bootstrap pipeline](../.azdo/infrastructure/fluxcd-ansible.yml)
+  [Terraform outputs](../terraform/infrastructure/environments/dev/outputs.tf) · [Bootstrap pipeline](../.azdo/infrastructure/fluxcd-ansible.yml)
 - **Ingress → Cloudflare.** Bootstrap waits up to five minutes for the Traefik
   Service in the `traefik` namespace and up to five more for its LoadBalancer IP. It
   validates the IPv4 before completing. Cloudflare DNS then connects to AKS
@@ -41,7 +41,7 @@ apply stages use the `dev` environment and honor any checks configured there.
 After **Cloudflare_Apply** succeeds, confirm the A record resolves to the current
 public IP of `service/traefik` and open [FluxPay over HTTPS](https://fluxpay.razumovsky.me/app/transactions).
 If HTTPS is still unavailable, check the Flux `fluxpay` Kustomization and the
-cert-manager certificate. [Platform validation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/aks-platform.md#validation)
+cert-manager certificate. [Platform validation](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/AKS-PLATFORM.md#validation)
 
 If a stage fails, fix the cause and rerun **One-click provision**. Terraform
 uses the existing state files and plans against the current resources, Ansible

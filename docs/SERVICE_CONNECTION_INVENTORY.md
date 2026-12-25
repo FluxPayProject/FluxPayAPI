@@ -26,5 +26,5 @@ bash scripts/list-service-connections.sh \
 After apply, `terraform output service_connections` shows managed IDs and names.
 Do not treat an endpoint's `Ready` flag as proof that its credentials work.
 
-See [README](README.md) for inputs and [maintenance](DEVELOPER_ACCESS.md) for
+See [README](../terraform/azure-devops/README.md) for inputs and [maintenance](DEVELOPER_ACCESS.md) for
 replacement and recovery.

@@ -212,7 +212,7 @@ Snyk CLI writes the JSON report and returns exit code `1` when it finds issues.
 
 ## Reference
 
-- [Service connections](SERVICE_CONNECTION_INVENTORY.md)
-- [Pipelines](PIPELINE_INVENTORY.md)
-- [Variable groups](VARIABLE_GROUP_CONSUMERS.md)
-- [Access and maintenance](DEVELOPER_ACCESS.md)
+- [Service connections](../../docs/SERVICE_CONNECTION_INVENTORY.md)
+- [Pipelines](../../docs/PIPELINE_INVENTORY.md)
+- [Variable groups](../../docs/VARIABLE_GROUP_CONSUMERS.md)
+- [Access and maintenance](../../docs/DEVELOPER_ACCESS.md)

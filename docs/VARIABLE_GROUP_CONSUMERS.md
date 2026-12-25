@@ -7,7 +7,7 @@ Terraform authorizes each group only for its active consumers under `.azdo/`.
 Created manually and authorized for Azure DevOps Configure during bootstrap.
 The pipeline maps `lib-manual-*` source values to Terraform inputs. Terraform
 then updates the downstream groups and service connections. See the
-[manual variable inventory](README.md#manual-bootstrap) for the names and
+[manual variable inventory](../terraform/azure-devops/README.md#manual-bootstrap) for the names and
 their corresponding inputs.
 
 ## Terraform_Backend_StateFile_Settings

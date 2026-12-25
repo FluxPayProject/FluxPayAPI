@@ -24,7 +24,7 @@ YAML owns CI/PR triggers. `pipeline_default_branch` defaults to `refs/heads/main
 override it with `TF_VAR_pipeline_default_branch` when needed.
 
 Azure DevOps Configure runs manually on `develop` and consumes the manually
-managed `FluxPay-secrets-manual-only` group. See [manual bootstrap and usage](README.md#azure-devops-configuration-pipeline).
+managed `FluxPay-secrets-manual-only` group. See [manual bootstrap and usage](../terraform/azure-devops/README.md#azure-devops-configuration-pipeline).
 
 Terraform also creates the `dev` environment and grants access to the six
 Terraform apply pipelines. `terraform output pipeline_definitions` shows actual
@@ -32,7 +32,7 @@ pipeline IDs and paths.
 
 ## One-click deployment
 
-See [One-click deployment](../one-click-deployment.md) for the Azure, FluxCD,
+See [One-click deployment](ONE-CLICK-DEPLOYMENT.md) for the Azure, FluxCD,
 and Cloudflare pipeline sequence, deletion, prerequisites, and retry steps.
 
 ## FluxPay delivery

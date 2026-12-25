@@ -7,7 +7,7 @@
 - `.azdo/build/` and `.azdo/pr-validation/` contain service entry points. `.azdo/templates/` contains shared stages. `.github/workflows/` and `.github/actions/build-and-test/action.yml` define GitHub CI.
 - `.azdo/infrastructure/one-click-provision.yml` orchestrates Azure Plan/Apply, Flux bootstrap and Cloudflare Plan/Apply. Standalone infrastructure pipelines and bootstrap/readiness Python helpers live alongside it.
 - `terraform/infrastructure/environments/dev/` provisions AKS using `terraform/infrastructure/modules/`. `terraform/cloudflare/environments/dev/` manages DNS. `terraform/azure-devops/` configures pipelines and `terraform/sonarcloud/` configures the quality gate.
-- `scripts/gitops/publish-release.py` updates chart tags, image tags and digests in GitOps. Successful `develop` builds update `master`, and eligible PRs update `preview/pr-<number>` branches. Read `terraform/one-click-deployment.md` for deployment contracts and the relevant Terraform README for operational commands.
+- `scripts/gitops/publish-release.py` updates chart tags, image tags and digests in GitOps. Successful `develop` builds update `master`, and eligible PRs update `preview/pr-<number>` branches. Read `docs/ONE-CLICK-DEPLOYMENT.md` for deployment contracts and the relevant Terraform README for operational commands.
 
 ## Change and verify efficiently
 

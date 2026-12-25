@@ -5,7 +5,7 @@ configuration and describes how to migrate existing workloads and data.
 
 Flux reads `clusters/aks` from the GitOps repository's `master` branch and applies
 the environment settings under `overlays/aks`. See the
-[AKS operations guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/aks-platform.md)
+[AKS operations guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/AKS-PLATFORM.md)
 for the maintained configuration and deployment checks.
 
 ## Platform configuration
@@ -74,7 +74,7 @@ not adopted automatically.
 - `cert-manager/Install-Cert-Manager.ps1` → reuse `base/cert-manager-crds`, with
   the AKS overlay pinning the v1.21.3 chart digest and bounded Helm actions.
   The chart owns CRDs; the separate archived `latest` CRD installation is retired.
-  The [application deployment guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/applications.md)
+  The [application deployment guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/APPLICATIONS.md)
   describes the public issuer and TLS configuration.
 
 ### Namespaces, secrets and bootstrap
@@ -100,7 +100,7 @@ GitRepository and verify that the source becomes Ready.
 ### Ingress, monitoring and helpers
 
 - `nginx-ingress/Install-Nginx-Ingress.ps1` → Flux manages Traefik.
-  See the [application deployment guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/applications.md)
+  See the [application deployment guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/APPLICATIONS.md)
   for routing, TLS and DNS.
 - `prometheus-grafana/Example.ps1` → archived. The current platform configuration
   omits the standalone Prometheus and Grafana installation.
@@ -173,5 +173,5 @@ against the matching operator CRDs. The root build does not render child
 reconciliations or Helm charts. Check namespace ownership, dependencies,
 credential references and actual readiness conditions.
 
-Use the [AKS operations guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/aks-platform.md#validation)
+Use the [AKS operations guide](https://github.com/FluxPay/fluxcd-repository/blob/master/docs/AKS-PLATFORM.md#validation)
 to repeat runtime checks, including Valkey failover and client reconnection.
