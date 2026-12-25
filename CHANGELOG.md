@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 
 ### Changed
 
+- Skipped: FP-11. Organization README update
+- Skipped: FP-22. Write Python scripts for Terraform
 - FP-12. Organization description
+- FP-67. Fix Docker build cache hits for GitHub Actions pipelines
 
 ## [2.3.0] - 23-Dec-2026
 
