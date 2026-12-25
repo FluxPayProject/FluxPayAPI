@@ -71,6 +71,8 @@ Use `State.MessageId` to correlate an outbox commit, transport send and Consumer
 
 Correlate `ConsumerRejected` and `Consumed` by `State.MessageId` and `State.MessageType`. A business rejection followed by a completed attempt means the handler handled the rejection without throwing. The observer logs attempts even when metrics are disabled.
 
+The notification queue allows three retries after the initial attempt. Filter on `State.MessageId` to see each `ConsumeAttemptFailed` and the final `Consumed` or `ReceiveFailed`. The successful delivery of a retry carries its actual attempt number. PostgreSQL outbox delivery can run after the originating request finishes. Sender and Consumer listen to MassTransit activities to propagate trace context through this boundary.
+
 ## Security and reliability
 
 - Exclude passwords, connection strings, JWTs, refresh tokens, cookies, email addresses, Entra ID claims, card and account details, transaction data and full message bodies. CreateUser accepts an email address, so logging the entire payload or DTO would expose it.

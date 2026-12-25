@@ -92,7 +92,12 @@ builder.Services.AddMassTransit(config =>
 
         cfg.ReceiveEndpoint("notification-queue", c =>
         {
-            c.UseMessageRetry(retry => retry.Interval(3, TimeSpan.FromSeconds(1)));
+            c.UseMessageRetry(retry =>
+            {
+                retry.Interval(3, TimeSpan.FromSeconds(1));
+                retry.ConnectRetryObserver(new MessageMetricsObserver.RetryObserver(
+                    ctx.GetRequiredService<ILogger<MessageMetricsObserver>>()));
+            });
             c.ConfigureConsumer<NotificationConsumer>(ctx);
         });
     });

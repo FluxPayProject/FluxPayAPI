@@ -34,7 +34,7 @@ internal sealed class MessageMetricsObserver(ILogger<MessageMetricsObserver> log
         {
             logger.LogInformation(LogEvent.Consumed.ToEventId(),
                 "Queue {Queue} attempt {Attempt} returned {TransportOutcome} for {MessageId} ({MessageType}) in {DurationMs} ms",
-                queue, context.GetRetryAttempt() + 1, "success", context.MessageId, typeof(T).Name, duration.TotalMilliseconds);
+                queue, GetAttempt(context.ReceiveContext), "success", context.MessageId, typeof(T).Name, duration.TotalMilliseconds);
             if (_metricsEnabled)
             {
                 ProcessingDuration.WithLabels(queue, "success").Observe(duration.TotalSeconds);
@@ -51,7 +51,7 @@ internal sealed class MessageMetricsObserver(ILogger<MessageMetricsObserver> log
         {
             logger.LogWarning(LogEvent.ConsumeAttemptFailed.ToEventId(),
                 "Queue {Queue} attempt {Attempt} returned {Outcome} for {MessageId} ({MessageType}) in {DurationMs} ms with {ErrorType}",
-                queue, context.GetRetryAttempt() + 1, "failure", context.MessageId, typeof(T).Name, duration.TotalMilliseconds,
+                queue, GetAttempt(context.ReceiveContext), "failure", context.MessageId, typeof(T).Name, duration.TotalMilliseconds,
                 exception.GetType().Name);
             if (_metricsEnabled)
             {
@@ -59,16 +59,27 @@ internal sealed class MessageMetricsObserver(ILogger<MessageMetricsObserver> log
             }
         }
 
-        return Task.CompletedTask;
+        // MassTransit reports the consumer fault here after its retry policy is exhausted.
+        return ReportTerminalFailure(context.ReceiveContext, context.MessageId, exception);
     }
 
     public Task ReceiveFault(ReceiveContext context, Exception exception)
     {
+        return ReportTerminalFailure(context, context.GetMessageId(), exception);
+    }
+
+    private Task ReportTerminalFailure(ReceiveContext context, Guid? messageId, Exception exception)
+    {
         if (GetQueue(context) is { } queue)
         {
+            // A transport can report the same failure via both ConsumeFault and ReceiveFault.
+            var state = context.GetOrAddPayload(() => new DeliveryState());
+            if (Interlocked.Exchange(ref state.TerminalReported, 1) != 0)
+                return Task.CompletedTask;
+
             logger.LogError(LogEvent.ReceiveFailed.ToEventId(),
                 "Queue {Queue} returned {Outcome} for {MessageId} with {ErrorType}",
-                queue, "terminal_failure", context.GetMessageId(), exception.GetType().Name);
+                queue, "terminal_failure", messageId, exception.GetType().Name);
             if (_metricsEnabled)
             {
                 TerminalFailures.WithLabels(queue).Inc();
@@ -76,6 +87,39 @@ internal sealed class MessageMetricsObserver(ILogger<MessageMetricsObserver> log
         }
 
         return Task.CompletedTask;
+    }
+
+    private static int GetAttempt(ReceiveContext context) =>
+        context.TryGetPayload<DeliveryState>(out var state) ? state.Attempt : 1;
+
+    private sealed class DeliveryState
+    {
+        public int Attempt { get; set; } = 1;
+        public int TerminalReported;
+    }
+
+    // Receive observers see only the final outcome. The retry pipeline reports each
+    // intermediate failure and exposes the next attempt number on the shared receive context.
+    internal sealed class RetryObserver(ILogger<MessageMetricsObserver> logger) : IRetryObserver
+    {
+        public Task PostFault<T>(RetryContext<T> retry) where T : class, PipeContext
+        {
+            if (retry.Context is ConsumeContext context && GetQueue(context.ReceiveContext) is { } queue)
+            {
+                var state = context.ReceiveContext.GetOrAddPayload(() => new DeliveryState());
+                state.Attempt = retry.RetryAttempt + 1;
+                logger.LogWarning(LogEvent.ConsumeAttemptFailed.ToEventId(),
+                    "Queue {Queue} attempt {Attempt} returned {Outcome} for {MessageId} with {ErrorType}",
+                    queue, retry.RetryAttempt, "failure", context.MessageId, retry.Exception.GetType().Name);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task PostCreate<T>(RetryPolicyContext<T> context) where T : class, PipeContext => Task.CompletedTask;
+        public Task PreRetry<T>(RetryContext<T> context) where T : class, PipeContext => Task.CompletedTask;
+        public Task RetryFault<T>(RetryContext<T> context) where T : class, PipeContext => Task.CompletedTask;
+        public Task RetryComplete<T>(RetryContext<T> context) where T : class, PipeContext => Task.CompletedTask;
     }
 
     private static string? GetQueue(ReceiveContext context)
