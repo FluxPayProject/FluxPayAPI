@@ -3,6 +3,7 @@ using FluxPayAPI.Authorization.Domain.Entities;
 using FluxPayAPI.Authorization.Domain.Exceptions;
 using FluxPayAPI.Authorization.Persistence;
 using FluxPayAPI.Shared.Application.Constants;
+using FluxPayAPI.Shared.Application.Logging;
 using FluxPayAPI.Shared.Application.Proto;
 using FluxPayAPI.Shared.DTO.Enums;
 using FluxPayAPI.Shared.DTO.Models;
@@ -32,6 +33,8 @@ public class TicketStore : ITicketStore
 
     private readonly User.UserClient _userClient;
 
+    private readonly ILogger<TicketStore> _logger;
+
     public TicketStore(
         string userGrpcChannelAddress,
         IServiceScopeFactory serviceScopeFactory,
@@ -51,6 +54,7 @@ public class TicketStore : ITicketStore
             .SetSlidingExpiration(TimeSpan.FromSeconds(15))
             .SetAbsoluteExpiration(TimeSpan.FromSeconds(100));
 
+        _logger = loggerFactory.CreateLogger<TicketStore>();
         var options = new GrpcChannelOptions { LoggerFactory = loggerFactory };
         var channel = GrpcChannel.ForAddress(
             userGrpcChannelAddress,
@@ -151,10 +155,21 @@ public class TicketStore : ITicketStore
                     CreatedAt = DateTime.UtcNow.ToTimestamp()
                 };
 
-                var result = await _userClient.CreateUserAsync(createUserRequest);
+                CreateUserReply result;
+                try
+                {
+                    result = await _userClient.CreateUserAsync(createUserRequest);
+                }
+                catch (Grpc.Core.RpcException exception)
+                {
+                    _logger.LogError(LogEvent.SenderCallFailed.ToEventId(),
+                        "Sender CreateUser returned {Outcome} with {ErrorType}", "failure", exception.StatusCode.ToString());
+                    throw;
+                }
 
                 if (!result.IsSuccess)
                 {
+                    _logger.LogWarning(LogEvent.SenderRejected.ToEventId(), "Sender CreateUser returned {Outcome}", "rejected");
                     throw new Exception("Error when creating a user");
                 }
             }
@@ -323,6 +338,11 @@ public class TicketStore : ITicketStore
         };
 
         var response = await _httpClient.RequestRefreshTokenAsync(refreshTokenRequest);
+
+        if (response.IsError)
+        {
+            _logger.LogWarning(LogEvent.TokenRefreshFailed.ToEventId(), "Token refresh returned {Outcome}", "failure");
+        }
 
         return response;
     }

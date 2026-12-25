@@ -1,4 +1,5 @@
 using FluxPayAPI.Sender.Persistence;
+using FluxPayAPI.Shared.Application.Logging;
 using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Prometheus;
@@ -48,7 +49,8 @@ internal sealed class OutboxMetricsService(
             {
                 OldestPendingAge.Unpublish();
                 QueryUp.Set(0);
-                logger.LogWarning(exception, "Could not collect Sender outbox metrics");
+                logger.LogWarning(LogEvent.OutboxMetricsFailed.ToEventId(),
+                    "Outbox metrics collection returned {Outcome} with {ErrorType}", "failure", exception.GetType().Name);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

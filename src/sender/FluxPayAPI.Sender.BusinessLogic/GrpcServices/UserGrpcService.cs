@@ -1,3 +1,5 @@
+using FluxPayAPI.Shared.Application.Logging;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using FluxPayAPI.Sender.BusinessLogic.CommandHandlers;
 using FluxPayAPI.Shared.Application.Proto;
@@ -18,10 +20,12 @@ public class UserGrpcService : User.UserBase
             Buckets = [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.5, 1, 2.5, 5, 10]
         });
 
+    private readonly ILogger<UserGrpcService> _logger;
     private readonly CreateUserCommandHandler _createUserCommandHandler;
 
-    public UserGrpcService(CreateUserCommandHandler createUserCommandHandler)
+    public UserGrpcService(CreateUserCommandHandler createUserCommandHandler, ILogger<UserGrpcService> logger)
     {
+        _logger = logger;
         _createUserCommandHandler = createUserCommandHandler;
     }
 
@@ -40,10 +44,13 @@ public class UserGrpcService : User.UserBase
             await _createUserCommandHandler.HandleAsync(command);
 
             outcome = "success";
+            _logger.LogInformation(LogEvent.CreateUserCompleted.ToEventId(), "CreateUser returned {Outcome}", outcome);
             return new CreateUserReply { IsSuccess = true };
         }
-        catch
+        catch (Exception exception)
         {
+            _logger.LogError(LogEvent.CreateUserFailed.ToEventId(),
+                "CreateUser returned {Outcome} with {ErrorType}", outcome, exception.GetType().Name);
             return new CreateUserReply { IsSuccess = false };
         }
         finally

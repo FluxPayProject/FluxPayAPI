@@ -2,6 +2,7 @@ using FluxPayAPI.Consumer.BusinessLogic.CommandHandlers;
 using FluxPayAPI.Consumer.BusinessLogic.Hubs;
 using FluxPayAPI.Consumer.BusinessLogic.Models.Notifications;
 using FluxPayAPI.Consumer.Domain.Constants;
+using FluxPayAPI.Shared.Application.Logging;
 using FluxPayAPI.Shared.DTO.Enums;
 using FluxPayAPI.Shared.DTO.Messages;
 using FluxPayAPI.Shared.DTO.Responses.Errors;
@@ -94,17 +95,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new ContactCreatingCanceledNotification(message.ContactId, result.Error.Message);
 
                 await _hubContext.Clients.User(message.RequesterId).ContactCreatingCanceledAsync(notification);
             }            
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new ContactCreatingCanceledNotification(message.ContactId, ResponseMessages.InternalError);
 
             await _hubContext.Clients.User(message.RequesterId).ContactCreatingCanceledAsync(notification);
@@ -124,17 +123,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new ContactDeletingCanceledNotification(message.ContactId, result.Error.Message);
 
                 await _hubContext.Clients.User(message.RequesterId).ContactDeletingCanceledAsync(notification);
             }            
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new ContactDeletingCanceledNotification(message.ContactId, ResponseMessages.InternalError);
 
             await _hubContext.Clients.User(message.RequesterId).ContactDeletingCanceledAsync(notification);
@@ -160,7 +157,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new CreditCardAddingCanceledNotification(
                     message.HolderName,
@@ -176,10 +173,8 @@ public class EventConsumer :
             
             await context.Publish(new CreditCardAddedNotice(message.RequesterId, result.Response.Id));
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new CreditCardAddingCanceledNotification(
                 message.HolderName,
                 message.CardNumber,
@@ -212,7 +207,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new CreditCardChangingCanceledNotification(
                     message.HolderName,
@@ -225,10 +220,8 @@ public class EventConsumer :
                 await _hubContext.Clients.User(message.RequesterId).CreditCardChangingCanceledAsync(notification);
             }            
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new CreditCardChangingCanceledNotification(
                 message.HolderName,
                 message.CardNumber,
@@ -254,17 +247,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new CreditCardDeletingCanceledNotification(message.CardId, result.Error.Message);
 
                 await _hubContext.Clients.User(message.RequesterId).CreditCardDeletingCanceledAsync(notification);
             }            
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new CreditCardDeletingCanceledNotification(message.CardId, ResponseMessages.InternalError);
 
             await _hubContext.Clients.User(message.RequesterId).CreditCardDeletingCanceledAsync(notification);
@@ -289,7 +280,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new SupportTicketOpeningCanceledNotification(
                     message.WalletId,
@@ -303,10 +294,8 @@ public class EventConsumer :
             
             await context.Publish(new SupportTicketOpenedNotice(message.RequesterId, result.Response));
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new SupportTicketOpeningCanceledNotification(
                 message.WalletId,
                 message.TransactionId,
@@ -330,7 +319,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new SupportTicketResolvingCanceledNotification(
                     message.TicketId,
@@ -343,10 +332,8 @@ public class EventConsumer :
 
             await context.Publish(new SupportTicketResolvedNotice(result.Response.UserId, result.Response));
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new SupportTicketResolvingCanceledNotification(
                 message.TicketId,
                 message.TicketJustification,
@@ -373,7 +360,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new TransactionCanceledNotification(
                     message.RequesterId, 
@@ -389,10 +376,8 @@ public class EventConsumer :
             
             await context.Publish(new TransactionSucceededNotice(message.RequesterId, null, result.Response, message.OperationId));
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new TransactionCanceledNotification(
                 message.RequesterId, 
                 message.RequesterId, 
@@ -422,7 +407,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new TransactionCanceledNotification(
                     message.RequesterId, 
@@ -438,10 +423,8 @@ public class EventConsumer :
             
             await context.Publish(new TransactionSucceededNotice(message.RequesterId, message.ToUserId, result.Response, message.OperationId));
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new TransactionCanceledNotification(
                 message.RequesterId, 
                 message.ToUserId, 
@@ -467,17 +450,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new TransactionRollBackCanceledNotification(message.TransactionId, result.Error.Message);
             
                 await _hubContext.Clients.User(context.Message.RequesterId).TransactionRollBackCanceledAsync(notification);
             }
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new TransactionRollBackCanceledNotification(message.TransactionId, ResponseMessages.InternalError);
             
             await _hubContext.Clients.User(context.Message.RequesterId).TransactionRollBackCanceledAsync(notification);
@@ -505,17 +486,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new UserNotSuspendingCanceledNotification(message.UserId, result.Error.Message);
             
                 await _hubContext.Clients.User(context.Message.RequesterId).UserNotSuspendingCanceledAsync(notification);
             }
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new UserNotSuspendingCanceledNotification(message.UserId, ResponseMessages.InternalError);
             
             await _hubContext.Clients.User(context.Message.RequesterId).UserNotSuspendingCanceledAsync(notification);
@@ -535,7 +514,7 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new UserRoleUpdatingCanceledNotification(
                     message.UserId,
@@ -545,10 +524,8 @@ public class EventConsumer :
                 await _hubContext.Clients.User(context.Message.RequesterId).UserRoleUpdatingCanceledAsync(notification);
             }
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new UserRoleUpdatingCanceledNotification(
                 message.UserId,
                 message.UserRole,
@@ -571,17 +548,15 @@ public class EventConsumer :
 
             if (!result.IsSuccess)
             {
-                LogError(result.Error);
+                LogRejection(context, result.Error);
                 
                 var notification = new UserSuspendingCanceledNotification(message.UserId, result.Error.Message);
             
                 await _hubContext.Clients.User(context.Message.RequesterId).UserSuspendingCanceledAsync(notification);
             }
         }
-        catch(Exception e)
+        catch
         {
-            LogError(e);
-            
             var notification = new UserSuspendingCanceledNotification(message.UserId, ResponseMessages.InternalError);
             
             await _hubContext.Clients.User(context.Message.RequesterId).UserSuspendingCanceledAsync(notification);
@@ -589,19 +564,13 @@ public class EventConsumer :
         }
     }
 
-    private void LogError(Error error)
+    private void LogRejection<T>(ConsumeContext<T> context, Error error) where T : class
     {
         if (_logger.IsEnabled(LogLevel.Error))
         {
-            _logger.LogError("{ErrorMessage}", error.Message);
-        }
-    }
-
-    private void LogError(Exception exception)
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(exception, "{ErrorMessage}", exception.Message);
+            _logger.LogError(LogEvent.ConsumerRejected.ToEventId(),
+                "Consumer returned {Outcome} for {MessageId} ({MessageType}) with {ErrorType}",
+                "rejected", context.MessageId, typeof(T).Name, error.GetType().Name);
         }
     }
 }

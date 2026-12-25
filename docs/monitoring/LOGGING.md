@@ -10,7 +10,7 @@
 - [Security and reliability](#security-and-reliability)
 - [Resources and storage](#resources-and-storage)
 - [Finding logs in Grafana](#finding-logs-in-grafana)
-- [Implementation and acceptance](#implementation-and-acceptance)
+- [Operational checks](#operational-checks)
 
 ## Why we need logs
 
@@ -34,115 +34,48 @@ Initially, collect both output streams from all containers in `fluxpay-dev` and 
 
 ## Current .NET implementation
 
-| Service | Current code | Changes to make |
-| --- | --- | --- |
-| Authorization | [`Program.cs`](../../src/authorization/FluxPayAPI.Authorization.Presentation/Program.cs), `TicketStore`, YARP, HTTP/Entra ID and the Sender gRPC client | Log HTTP outcomes, sign-in and token refresh failures, and failed calls to Sender. Omit request contents. |
-| Sender | [`Program.cs`](../../src/sender/FluxPayAPI.Sender.Presentation/Program.cs), `UserGrpcService`, `CreateUserCommandHandler`, `OutboxMetricsService`, MassTransit | Record the CreateUser gRPC outcome, whether the business event and outbox entry committed together, delivery failures and retries. |
-| Consumer | [`Program.cs`](../../src/consumer/FluxPayAPI.Consumer.Presentation/Program.cs), `EventConsumer`, `NotificationConsumer`, `MessageMetricsObserver` | Record processing start and outcome where useful, error type, attempt number, queue and terminal failures. |
-| Shared code | [`Shared.Application`](../../src/shared/FluxPayAPI.Shared.Application), existing `AddFluxPayMetrics()` | Centralize logging configuration, event IDs and exception handling conventions across all three services. |
-
-The .NET 10 services already use `ILogger<T>` and standard `Logging:LogLevel` settings. Authorization and Sender force Debug logging for the `Grpc` category in `Program.cs`. Sender and Consumer enable `IdentityModelEventSource.ShowPII = true`. Before centralizing logs, remove the Debug override and disable ShowPII in Kubernetes. Review Consumer error logs that currently include `error.Message` and `exception.Message`. Check EF Core, Entra ID, YARP and HTTP logging as well. Prefer error codes, route templates and durations to full URLs, SQL, headers or request bodies.
+Authorization, Sender and Consumer call [AddFluxPayLogging](../../src/shared/FluxPayAPI.Shared.Application/Logging/OperationalLogging.cs) at startup. A single console provider emits newline-delimited JSON. Authorization records HTTP outcomes, failed Sender calls and token refresh failures. Sender reports gRPC outcomes, database commits and transport sends. Consumer records message processing attempts and terminal receive failures.
 
 ## Log entry format
 
-Use Microsoft’s built-in JSON console logger. Services keep using `ILogger<T>`, with changes concentrated in shared configuration and at the points where events occur. A single JSON line gives us fields to filter on, and Kubernetes already captures console output. Consider a library such as Serilog if we need features beyond the built-in formatter.
-
-Each service should call the proposed shared registration method before `builder.Build()`.
-
-```csharp
-using Microsoft.Extensions.Logging;
-
-builder.Logging.AddJsonConsole(options =>
-{
-    options.IncludeScopes = true;
-    options.UseUtcTimestamp = true;
-    options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
-    options.JsonWriterOptions = new() { Indented = false };
-});
-builder.Logging.Configure(options =>
-{
-    options.ActivityTrackingOptions = ActivityTrackingOptions.TraceId
-        | ActivityTrackingOptions.SpanId;
-});
-```
-
-Configure one console provider with the JSON formatter and verify that each entry appears exactly once in stdout. Developers can choose a local format through configuration. When an `Activity` is active, `ActivityTrackingOptions` adds identifiers to the logging scope. The JSON formatter puts them in the `Scopes` array. Entries outside an operation do not need synthetic `TraceId` or `SpanId` values. Verify the fields and their format with OpenTelemetry on .NET 10. [JSON console logger](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/console-log-formatter) · [Activity context](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.logging.activitytrackingoptions).
-
-Sender can log this event after the transaction commits successfully.
-
-```csharp
-logger.LogInformation(
-    new EventId(1101, "OutboxCommitted"),
-    "Saved {MessageType} to the outbox with outcome {Outcome}",
-    "UserCreated", "success");
-```
-
-After enabling tracing, expect an entry like this one. The values are fictional and some optional fields are omitted.
-
 ```json
-{"Timestamp":"2026-12-23T09:30:01.120Z","EventId":1101,"LogLevel":"Information","Category":"FluxPayAPI.Sender.BusinessLogic.CommandHandlers.CreateUserCommandHandler","Message":"Saved UserCreated to the outbox with outcome success","State":{"MessageType":"UserCreated","Outcome":"success"},"Scopes":[{"TraceId":"a8ad1ca9daab4a5b9a2199e3bc2f0e11","SpanId":"8d77dcafca6d1eb2"}]}
+{"Timestamp":"2026-12-23T09:30:01Z","LogLevel":"Information","Category":"FluxPayAPI.Sender.BusinessLogic.CommandHandlers.CreateUserCommandHandler","EventId":2101,"EventName":"OutboxCommitted","State":{"Outcome":"success","MessageId":"d7307f0f-6382-4b2e-9733-f120a68be570"},"TraceId":"a8ad1ca9daab4a5b9a2199e3bc2f0e11","SpanId":"8d77dcafca6d1eb2"}
 ```
 
-`Message` is the human-readable description. `State` holds the template arguments. Use `ILogger` message templates so LogQL can filter on fields independently of the wording. The team can standardize messages and error codes in English.
+The console formatter writes the numeric event ID, event name, category and severity. It reads `TraceId` and `SpanId` from the current Activity. Both fields are null outside an active operation. The formatter omits free text, exception messages and scopes. Only approved technical fields from application categories enter `State`. Framework entries retain their category, event identity, level and exception type when available.
 
-| Field | Purpose |
-| --- | --- |
-| `Timestamp` | UTC time. Loki also has the timestamp from the CRI record. |
-| `LogLevel`, `Category`, `EventId` | Severity, event source and stable numeric identifier. |
-| `Message`, `State` | Text and structured parameters that are safe to log. |
-| `Exception` | Exception type and diagnostic details reviewed for sensitive data. |
-| `TraceId`, `SpanId` in `Scopes` | Links to the trace and the individual span, when available. |
-| `cluster`, `namespace`, `service_name`, `container` | A small set of Loki labels that Alloy derives from Kubernetes metadata. |
-| `pod`, `node` | Source metadata for investigating restarts. |
-
-In `fluxpay-dev`, map `app.kubernetes.io/name=fluxpay-auth`, `fluxpay-sender` and `fluxpay-consumer` to `service_name=authorization`, `sender` and `consumer` respectively. Use the same names in OpenTelemetry. For Flux, use the stable controller name. Store high-cardinality values such as `TraceId`, `SpanId`, `MessageId`, usernames, IPs and arbitrary URIs in the log body or structured metadata only when safe and necessary. Reserve indexed labels for the stream source. [Loki labels and cardinality](https://grafana.com/docs/loki/latest/get-started/labels/).
+Use `State.MessageId` to correlate an outbox commit, transport send and Consumer attempt. A successful database commit establishes that the event was queued. A successful send records transport completion. Consumer processing has its own outcome and attempt count.
 
 ## Log levels and events
 
-| Level | Use in FluxPay |
-| --- | --- |
-| Trace / Debug | Local debugging or a temporary increase in verbosity for a specific category. |
-| Information | Service startup, business outcomes and key transitions between gRPC, the outbox and Consumer. Include an HTTP summary with a safe route template when useful. |
-| Warning | Recoverable dependency failures, transient delivery errors, retries and unusual outcomes. |
-| Error | System failures, exhausted retries and unhandled exceptions in a handler. |
-| Critical | Failures that prevent the service from handling requests, such as a startup failure or a fatal background worker error. |
+[LogEvent](../../src/shared/FluxPayAPI.Shared.Application/Logging/LogEvent.cs) defines the numeric IDs and names used by Grafana. Keep both stable across releases.
 
-Use this baseline in `appsettings.Kubernetes.json` in each Presentation project.
+| Event ID | Event name | Source | Meaning |
+| --- | --- | --- | --- |
+| 1101 | `HttpCompleted` | Authorization middleware | The HTTP request completed. StatusCode and Outcome include handled errors. |
+| 1102 | `HttpFailed` | Authorization middleware | An exception escaped the HTTP request pipeline. |
+| 1201 | `SenderCallFailed` | TicketStore | The Sender CreateUser call failed with a gRPC status code. |
+| 1202 | `SenderRejected` | TicketStore | Sender returned an unsuccessful CreateUser reply. |
+| 1203 | `TokenRefreshFailed` | TicketStore | The token endpoint returned a refresh error. |
+| 2101 | `OutboxCommitted` | Sender | The UserCreated event and its outbox entry were saved together. |
+| 2102 | `OutboxMetricsFailed` | Sender | The background query for outbox metrics failed. |
+| 2103 | `CreateUserFailed` | Sender | The CreateUser gRPC handler caught an exception. |
+| 2104 | `CreateUserCompleted` | Sender | The CreateUser gRPC handler returned success. |
+| 2201 | `DeliveryAttempt` | Sender | The transport started a send attempt. |
+| 2202 | `DeliverySucceeded` | Sender | The transport completed a send attempt. |
+| 2203 | `DeliveryFailed` | Sender | The transport reported a failed send attempt. |
+| 3101 | `ConsumerRejected` | Consumer | The handler returned a business error. State.Outcome is rejected. |
+| 3201 | `Consumed` | Consumer | The consumer attempt completed normally. State.TransportOutcome is success even when the business operation was rejected. |
+| 3202 | `ConsumeAttemptFailed` | Consumer | The consumer raised an exception during a handling attempt. |
+| 3203 | `ReceiveFailed` | Consumer | The receive pipeline failed. State.MessageId is null when the transport provides no ID. |
 
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning",
-      "Microsoft.EntityFrameworkCore.Database.Command": "Warning",
-      "System.Net.Http.HttpClient": "Warning",
-      "Grpc": "Information",
-      "MassTransit": "Information"
-    }
-  }
-}
-```
-
-Tune levels to actual log volume. Suppress routine readiness checks and scrapes of `/metrics`. If HTTP summaries help investigations, emit one per request from shared middleware. Log 5xx responses and unexpected failures where both context and outcome are available. Use Information or Warning for expected validation failures and 4xx responses, depending on the cause. Log each exception once across the layers. For temporary diagnostics, override a category in the affected service, for example with `Logging__LogLevel__Grpc`, then restore its normal level.
-
-| Event | Where to log it | Useful fields |
-| --- | --- | --- |
-| HTTP request completed | Presentation middleware / exception filter | Route template, method, status, duration and outcome. |
-| CreateUser completed | `UserGrpcService` | RPC name, duration, `CreateUserReply.IsSuccess` and a safe reason code. The catch block currently returns `false` and hides the exception from the caller. |
-| Outbox transaction committed | `CreateUserCommandHandler` and other Sender handlers | Message type, safe technical ID and transaction outcome after `SaveChangesAsync`. |
-| Outbox delivery | MassTransit delivery service / observer | Message type, delivery outcome, retry and technical ID. Record the outbox commit and successful delivery to RabbitMQ as separate events. |
-| Message processing | `EventConsumer`, `NotificationConsumer` | Event type, queue, attempt number, outcome, duration and technical failure reason. |
-| Terminal failure | MassTransit fault/error path | Reason, queue, attempt count and technical ID. Test both deserialization and handler failures. |
-| Background outbox poll failed | `OutboxMetricsService` | Failure code and collection status. The service already logs a warning. |
-
-Use the existing counters and histograms in [METRICS.md](METRICS.md) for alerts on failure rates. Use Loki to inspect individual events and identify causes.
+Correlate `ConsumerRejected` and `Consumed` by `State.MessageId` and `State.MessageType`. A business rejection followed by a completed attempt means the handler handled the rejection without throwing. The observer logs attempts even when metrics are disabled.
 
 ## Security and reliability
 
 - Exclude passwords, connection strings, JWTs, refresh tokens, cookies, email addresses, Entra ID claims, card and account details, transaction data and full message bodies. CreateUser accepts an email address, so logging the entire payload or DTO would expose it.
 - Keep business identifiers out of Loki labels. Use technical identifiers such as `MessageId` and `TraceId` to correlate messages, subject to access and retention requirements.
-- Disable IdentityModel PII output and EF Core sensitive data logging. Review library exceptions and HTTP filters, including SignalR tokens in query strings. Filter in the application before writing to stdout. Alloy masking rules can provide an additional safeguard.
+- Sender and Consumer explicitly disable IdentityModel PII output. Keep EF Core sensitive data logging disabled. Review library exceptions and HTTP filters, including SignalR tokens in query strings. Filter in the application before writing to stdout. Alloy masking rules can provide an additional safeguard.
 - If Loki is unavailable, the application continues to process operations and write to stdout. Alloy retries delivery within its configured buffer capacity. A prolonged outage, file rotation or loss of local logs can cause gaps.
 - Financial audit records require a separate mechanism with guarantees for completeness, immutability and access control. Use Loki’s limited retention for operational diagnostics.
 
@@ -160,7 +93,7 @@ Including three Alloy config reloaders, logging requests total 580m CPU and 1046
 
 ## Finding logs in Grafana
 
-Open [Grafana Explore](https://fluxpay-grafana.razumovsky.me/explore), select the planned `Loki` data source, choose a time range and filter by indexed labels first. The following examples assume the proposed log format.
+Open [Grafana Explore](https://fluxpay-grafana.razumovsky.me/explore), select the `Loki` data source, choose a time range and filter by indexed labels first. The following examples assume the proposed log format.
 
 ```logql
 {namespace="fluxpay-dev", service_name="sender"}
@@ -179,7 +112,7 @@ Open [Grafana Explore](https://fluxpay-grafana.razumovsky.me/explore), select th
 {namespace="fluxpay-dev"} |= "a8ad1ca9daab4a5b9a2199e3bc2f0e11"
 ```
 
-The last query searches all three services for a shared TraceId. Grafana will also link log entries containing a TraceId to Tempo. To filter by event type, use `| json event_id="EventId" | event_id="1101"`. To estimate the number of errors per service over time, run the following query.
+The last query searches all three services for a shared TraceId. To filter by event type, use `| json event_id="EventId" | event_id="1101"`. To estimate the number of errors per service over time, run the following query.
 
 ```logql
 sum by (service_name) (count_over_time(
@@ -190,13 +123,6 @@ sum by (service_name) (count_over_time(
 
 Flux logs may use a different JSON schema or plain text. A raw string search works in either case. [LogQL](https://grafana.com/docs/loki/latest/query/) · [Link logs and traces](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-logs/).
 
-## Implementation and acceptance
+## Operational checks
 
-1. Deploy Loki, Alloy and the Grafana data source through GitOps. Limit collection to `fluxpay-dev` and `flux-system`. Confirm that Explore already shows the existing text logs.
-2. Configure JSON console logging in `Shared.Application`, apply it in all three `Program.cs` files, review levels and PII settings and add missing operational events. Preserve the existing metrics.
-3. Update Helm settings in `charts/{authorization,sender,consumer}` and the AKS values as needed. Publish image and chart versions through the existing CI pipeline and update GitOps pins with the standard release process.
-4. Verify JSON, log levels, redaction and duplicate handling locally. In dev, run a normal synthetic operation and a safe failure scenario. Check logs by service, namespace and time range, including Flux reconciliation.
-5. Recreate an application Pod and confirm that previously delivered entries remain available. Check Alloy and Loki recovery, visibility of dropped entries, PVC utilization and retention.
-6. Compare CPU, memory, local disk growth and Loki storage under normal and test loads. Record results, versions, retention settings and findings in the GitOps guide.
-
-Once tracing is in place, verify TraceId values and Grafana links in both directions. Acceptance also requires resource measurements and a check for sensitive data in logs and span attributes.
+In Grafana Explore, query `{namespace="fluxpay-dev"} | json outcome="State.Outcome", transport="State.TransportOutcome", event="EventName", message_id="State.MessageId"`. The time range applies to the CRI timestamps. Use `{namespace="flux-system"}` for Flux reconciliation. The GitOps repository owns agent positions, storage and alert rules in `docs/monitoring/LOGGING.md`.

@@ -7,6 +7,7 @@ using FluxPayAPI.Sender.Presentation.Filters;
 using FluxPayAPI.Sender.Presentation.Routing;
 using FluxPayAPI.Sender.Presentation;
 using FluxPayAPI.Shared.Application.Extensions;
+using FluxPayAPI.Shared.Application.Logging;
 using FluxPayAPI.Shared.Application.Metrics;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,6 +18,7 @@ using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddFluxPayLogging();
 builder.AddFluxPayMetrics();
 
 builder.WebHost.ConfigureKestrel(options =>
@@ -56,6 +58,7 @@ if (builder.Configuration.GetValue<bool>("Metrics:Enabled"))
     builder.Services.AddHostedService<OutboxMetricsService>();
 }
 
+builder.Services.AddSendObserver<DeliveryObserver>();
 builder.Services.AddMassTransit(config =>
 {
     config.AddEntityFrameworkOutbox<DatabaseContext>(outbox =>
@@ -74,11 +77,10 @@ builder.Services.AddMassTransit(config =>
     });
 });
 
-builder.Logging.AddFilter("Grpc", LogLevel.Debug);
 
 var app = builder.Build();
 
-IdentityModelEventSource.ShowPII = true;
+IdentityModelEventSource.ShowPII = false;
 
 app.UseSwagger();
 app.UseSwaggerUI();

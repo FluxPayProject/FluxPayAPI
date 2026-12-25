@@ -11,6 +11,7 @@ internal static class SenderStartup
     public static ServiceProvider Initialize(string connectionString)
     {
         var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
 
         serviceCollection.AddMassTransit(config =>
         {

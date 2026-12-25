@@ -1,12 +1,15 @@
 #nullable enable
 
+using FluxPayAPI.Shared.Application.Logging;
 using MassTransit;
 using Prometheus;
 
 namespace FluxPayAPI.Consumer.Presentation;
 
-internal sealed class MessageMetricsObserver : IReceiveObserver
+internal sealed class MessageMetricsObserver(ILogger<MessageMetricsObserver> logger, IConfiguration configuration) : IReceiveObserver
 {
+    private readonly bool _metricsEnabled = configuration.GetValue<bool>("Metrics:Enabled");
+
     private static readonly Histogram ProcessingDuration = Metrics.CreateHistogram(
         "fluxpay_message_processing_duration_seconds",
         "Duration of Consumer handler attempts by queue and outcome.",
@@ -29,7 +32,13 @@ internal sealed class MessageMetricsObserver : IReceiveObserver
     {
         if (GetQueue(context.ReceiveContext) is { } queue)
         {
-            ProcessingDuration.WithLabels(queue, "success").Observe(duration.TotalSeconds);
+            logger.LogInformation(LogEvent.Consumed.ToEventId(),
+                "Queue {Queue} attempt {Attempt} returned {TransportOutcome} for {MessageId} ({MessageType}) in {DurationMs} ms",
+                queue, context.GetRetryAttempt() + 1, "success", context.MessageId, typeof(T).Name, duration.TotalMilliseconds);
+            if (_metricsEnabled)
+            {
+                ProcessingDuration.WithLabels(queue, "success").Observe(duration.TotalSeconds);
+            }
         }
 
         return Task.CompletedTask;
@@ -40,7 +49,14 @@ internal sealed class MessageMetricsObserver : IReceiveObserver
     {
         if (GetQueue(context.ReceiveContext) is { } queue)
         {
-            ProcessingDuration.WithLabels(queue, "failure").Observe(duration.TotalSeconds);
+            logger.LogWarning(LogEvent.ConsumeAttemptFailed.ToEventId(),
+                "Queue {Queue} attempt {Attempt} returned {Outcome} for {MessageId} ({MessageType}) in {DurationMs} ms with {ErrorType}",
+                queue, context.GetRetryAttempt() + 1, "failure", context.MessageId, typeof(T).Name, duration.TotalMilliseconds,
+                exception.GetType().Name);
+            if (_metricsEnabled)
+            {
+                ProcessingDuration.WithLabels(queue, "failure").Observe(duration.TotalSeconds);
+            }
         }
 
         return Task.CompletedTask;
@@ -50,7 +66,13 @@ internal sealed class MessageMetricsObserver : IReceiveObserver
     {
         if (GetQueue(context) is { } queue)
         {
-            TerminalFailures.WithLabels(queue).Inc();
+            logger.LogError(LogEvent.ReceiveFailed.ToEventId(),
+                "Queue {Queue} returned {Outcome} for {MessageId} with {ErrorType}",
+                queue, "terminal_failure", context.GetMessageId(), exception.GetType().Name);
+            if (_metricsEnabled)
+            {
+                TerminalFailures.WithLabels(queue).Inc();
+            }
         }
 
         return Task.CompletedTask;
