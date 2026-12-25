@@ -16,6 +16,7 @@
     "ASPNETCORE",
     "BUILDKIT",
     "fluxpay",
+    "gittools",
     "Npgsql",
     "VENV"
   ],

@@ -1,4 +1,4 @@
-name: Build And Test Consumer API
+name: Build and Push Consumer
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test-dotnet:
-    name: Consumer Build
-    uses: ./.github/workflows/microservice-build.yml
+  build-and-push-consumer:
+    name: Build and Push Consumer
+    uses: ./.github/workflows/microservice-build-template.yml
     with:
       service: consumer
-      docker-script: scripts/dockerhub/build-consumer.sh
+      docker-script: scripts/docker-build-dockerhub/build-consumer.sh
       backend-project: src/consumer/FluxPayAPI.Consumer.Presentation/FluxPayAPI.Consumer.Presentation.csproj
       integration-tests: src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj
       unit-tests: src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj

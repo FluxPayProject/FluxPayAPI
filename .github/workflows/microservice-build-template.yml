@@ -18,6 +18,10 @@ on:
       integration-tests:
         required: true
         type: string
+      working-directory:
+        required: false
+        type: string
+        default: $GITHUB_WORKSPACE
     secrets:
       docker-hub-username:
         required: false

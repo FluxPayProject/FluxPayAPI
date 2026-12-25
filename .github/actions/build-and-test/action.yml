@@ -66,17 +66,3 @@ runs:
       run: |
         dotnet test ${{ inputs.integrationTestsProjectPath }} -c ${{ inputs.buildConfiguration }} --no-build --collect "Code Coverage"
       shell: bash
-
-    - name: Publish .NET Project
-      run: |
-        dotnet publish "${{ inputs.backendCsprojPath }}" \
-          -c "${{ inputs.buildConfiguration }}" \
-          -p:Version="${{ env.GitVersion_SemVer }}" \
-          -o "publish"
-      shell: bash
-
-#    - name: Drop Artifact
-#      uses: actions/upload-artifact@v3
-#      with:
-#        name: '${{ inputs.serviceName }}-${{ env.GITVERSION_FULLSEMVER }}'
-#        path: 'publish'
