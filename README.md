@@ -47,7 +47,7 @@ fluxcd-repository/
 
 Flux uses `dependsOn` to wait for platform dependencies before deploying workloads. The application overlay defines separate Helm releases for Authorization, Sender, and Consumer, with dev settings and version pins. [Platform guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/AKS-PLATFORM.md) · [Application deployment guide](https://github.com/FluxPayProject/fluxcd-repository/blob/master/docs/APPLICATIONS.md)
 
-**Secrets.** SOPS encrypts selected Kubernetes Secret values with age before they are committed. The Ansible Vault supplies the private age key at bootstrap. Flux reads it from the `sops-age` Secret and decrypts manifests during reconciliation. PostgreSQL and RabbitMQ credential Secrets are supplied separately. [SOPS + age setup](https://github.com/FluxPayProject/fluxcd-repository/blob/master/SOPS-AGE.md)
+**Secrets.** SOPS encrypts selected Kubernetes Secret values with age before they are committed. The Ansible Vault supplies the private age key at bootstrap. Flux reads it from the `sops-age` Secret and decrypts manifests during reconciliation. PostgreSQL and RabbitMQ credential Secrets are supplied separately. [SOPS + age setup](https://github.com/FluxPayProject/fluxcd-repository/blob/master/SOPS_AGE.md)
 
 ## One-click deployment
 
@@ -61,7 +61,7 @@ Run **Infrastructure → One-click provision** on `develop` in Azure DevOps. The
 
 Run **Infrastructure → One-click delete** on `develop` to remove the dev environment. It deletes managed Cloudflare DNS records before destroying AKS.
 
-[Prerequisites, verification, deletion and retry instructions](docs/ONE-CLICK-DEPLOYMENT.md)
+[Prerequisites, verification, deletion and retry instructions](docs/ONE_CLICK_DEPLOYMENT.md)
 
 ## Continuous integration
 
@@ -91,7 +91,7 @@ The Docker Hub and GHCR credentials need publication access to the existing
 image and OCI chart repositories. The GitOps token needs contents write access
 to `FluxPayProject/fluxcd-repository`.
 
-[GitHub Actions workflows](.github/workflows/) · [Shared microservice workflow](.github/workflows/microservice-build.yml) · [Azure DevOps configuration](terraform/azure-devops/README.md)
+[GitHub Actions workflows](.github/workflows/) · [Shared microservice workflow](.github/workflows/microservice-build-template.yml) · [Azure DevOps configuration](terraform/azure-devops/README.md)
 
 ## Security
 
@@ -128,7 +128,7 @@ Versions below reflect repository configuration.
 - **Delivery:** Azure DevOps, GitHub Actions, Docker Buildx, Docker Hub, GHCR, Ansible, Flux Operator 0.64.0 (chart), FluxCD 2.10.1, Helm, Kustomize, SOPS, and age.
 - **Testing and maintenance:** xUnit v3, SonarCloud, and Renovate.
 
-For a local manual happy-path check, follow the [smoke testing guide](docs/SMOKE-TESTING.md).
+For a local manual happy-path check, follow the [smoke testing guide](docs/SMOKE_TESTING.md).
 
 ## Useful links
 

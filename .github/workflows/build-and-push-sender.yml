@@ -1,4 +1,4 @@
-name: Build And Test Sender API
+name: Build and Push Sender
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test-dotnet:
-    name: Sender Build
-    uses: ./.github/workflows/microservice-build.yml
+  build-and-push-sender:
+    name: Build and Push Sender
+    uses: ./.github/workflows/microservice-build-template.yml
     with:
       service: sender
-      docker-script: scripts/dockerhub/build-sender.sh
+      docker-script: scripts/docker-build-dockerhub/build-sender.sh
       backend-project: src/sender/FluxPayAPI.Sender.Presentation/FluxPayAPI.Sender.Presentation.csproj
       integration-tests: src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj
       unit-tests: src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj

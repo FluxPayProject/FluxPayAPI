@@ -32,13 +32,13 @@ pipeline IDs and paths.
 
 ## One-click deployment
 
-See [One-click deployment](ONE-CLICK-DEPLOYMENT.md) for the Azure, FluxCD,
+See [One-click deployment](ONE_CLICK_DEPLOYMENT.md) for the Azure, FluxCD,
 and Cloudflare pipeline sequence, deletion, prerequisites, and retry steps.
 
 ## FluxPay delivery
 
 The Auth, Sender and Consumer GitHub Actions workflows call the shared
-`microservice-build.yml` workflow. Each release publishes one image and one chart
+`microservice-build-template.yml` workflow. Each release publishes one image and one chart
 with the same GitVersion-based version. GitOps updates the chart tag, image tag
 and image digest in one commit. Concurrent service runs retry their GitOps push
 against the latest commit.

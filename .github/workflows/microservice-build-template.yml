@@ -34,11 +34,10 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  build:
     runs-on: ubuntu-latest
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.github/nuget-packages
-      DOCKER_BUILDKIT: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -46,21 +45,43 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Build and test .NET solution
-        uses: ./.github/actions/build-and-test
+      - name: Install GitVersion
+        uses: gittools/actions/gitversion/setup@v5.0.0
         with:
-          backendCsprojPath: ${{ inputs.backend-project }}
-          buildConfiguration: Release
-          serviceName: ${{ inputs.service }}
-          unitTestsProjectPath: ${{ inputs.unit-tests }}
-          integrationTestsProjectPath: ${{ inputs.integration-tests }}
+          versionSpec: '7.0.x'
 
-      - name: Lint Helm chart
+      - name: Determine Version
+        uses: gittools/actions/gitversion/execute@v5.0.0
+
+      - name: Setup .NET 10.x SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      - name: NuGet Cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ runner.os }}.nuget.${{ hashFiles('nuget.config', '**/*.csproj') }}
+
+      - name: Run unit tests
+        if: ${{ inputs.unit-tests != '' }}
+        run: |
+          dotnet test ${{ inputs.unit-tests }}
+        shell: bash
+
+      - name: Run integration tests
+        if: ${{ inputs.integration-tests != '' }}
+        run: |
+          dotnet test ${{ inputs.integration-tests }}
+        shell: bash
+
+      - name: Lint HELM chart
         run: helm lint "charts/$SERVICE"
         env:
           SERVICE: ${{ inputs.service }}
 
-      - name: Set release version
+      - name: Set Release Version
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))
         id: release
         run: |
@@ -72,7 +93,7 @@ jobs:
         env:
           RELEASE_DIR: ${{ runner.temp }}/release
 
-      - name: Publish Docker image
+      - name: Publish Docker Image
         if: steps.release.outputs.version != ''
         run: |
           set -euo pipefail
@@ -94,7 +115,7 @@ jobs:
           RELEASE_DIR: ${{ runner.temp }}/release
           DOCKER_METADATA_FILE: ${{ runner.temp }}/fluxpay-image-metadata.json
 
-      - name: Upload release metadata
+      - name: Upload Release Metadata
         if: steps.release.outputs.version != ''
         uses: actions/upload-artifact@v7
         with:
@@ -103,7 +124,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-      - name: Publish Helm chart to GHCR
+      - name: Publish HELM chart to GHCR
         if: steps.release.outputs.version != ''
         run: |
           set -euo pipefail
@@ -119,7 +140,7 @@ jobs:
           GHCR_USER: ${{ secrets.ghcr-user }}
           GHCR_TOKEN: ${{ secrets.ghcr-token }}
 
-      - name: Update FluxCD release pins
+      - name: Update FluxCD Repository
         if: steps.release.outputs.version != '' && github.ref == 'refs/heads/develop'
         run: |
           set -euo pipefail

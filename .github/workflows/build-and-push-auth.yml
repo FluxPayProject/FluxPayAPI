@@ -1,4 +1,4 @@
-name: Build And Test Auth API
+name: Build and Push Auth
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test-dotnet:
-    name: Auth Build
-    uses: ./.github/workflows/microservice-build.yml
+  build-and-push-auth:
+    name: Build and Push Auth
+    uses: ./.github/workflows/microservice-build-template.yml
     with:
       service: authorization
-      docker-script: scripts/dockerhub/build-auth.sh
+      docker-script: scripts/docker-build-dockerhub/build-auth.sh
       backend-project: src/authorization/FluxPayAPI.Authorization.Presentation/FluxPayAPI.Authorization.Presentation.csproj
       integration-tests: src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj
     secrets:

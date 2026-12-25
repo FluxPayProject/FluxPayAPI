@@ -4,10 +4,10 @@
 
 - `src/authorization/`, `src/sender/`, `src/consumer/` contain the .NET services and their tests. `src/shared/` contains shared contracts and application code. `src/authorization/FluxPay.Client/` contains the Angular client.
 - `charts/{authorization,sender,consumer}/` contains the published Helm charts. Dev-specific values and release pins are in the sibling GitOps repository at `overlays/aks/fluxpay/`.
-- `.azdo/build/` and `.azdo/pr-validation/` contain service entry points. `.azdo/templates/` contains shared stages. `.github/workflows/` and `.github/actions/build-and-test/action.yml` define GitHub CI.
+- `.azdo/build/` and `.azdo/pr-validation/` contain service entry points. `.azdo/templates/` contains shared stages. `.github/workflows/` and `.github/workflows/microservice-build-template.yml` define GitHub CI.
 - `.azdo/infrastructure/one-click-provision.yml` orchestrates Azure Plan/Apply, Flux bootstrap and Cloudflare Plan/Apply. Standalone infrastructure pipelines and bootstrap/readiness Python helpers live alongside it.
 - `terraform/infrastructure/environments/dev/` provisions AKS using `terraform/infrastructure/modules/`. `terraform/cloudflare/environments/dev/` manages DNS. `terraform/azure-devops/` configures pipelines and `terraform/sonarcloud/` configures the quality gate.
-- `scripts/gitops/publish-release.py` updates chart tags, image tags and digests in GitOps. Successful `develop` builds update `master`, and eligible PRs update `preview/pr-<number>` branches. Read `docs/ONE-CLICK-DEPLOYMENT.md` for deployment contracts and the relevant Terraform README for operational commands.
+- `scripts/gitops/publish-release.py` updates chart tags, image tags and digests in GitOps. Successful `develop` builds update `master`, and eligible PRs update `preview/pr-<number>` branches. Read `docs/ONE_CLICK_DEPLOYMENT.md` for deployment contracts and the relevant Terraform README for operational commands.
 
 ## Change and verify efficiently
 
