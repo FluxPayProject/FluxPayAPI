@@ -14,6 +14,7 @@
   "files.autoSaveDelay": 1000,
   "cSpell.words": [
     "ASPNETCORE",
+    "BUILDKIT",
     "fluxpay",
     "Npgsql",
     "VENV"
