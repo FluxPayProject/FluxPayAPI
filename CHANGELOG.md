@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - Skipped: FP-22. Write Python scripts for Terraform
 - FP-12. Organization description
 - FP-67. Fix Docker build cache hits for GitHub Actions pipelines
+- FP-29. Collect Kubernetes logs with Alloy and Loki
+- FP-61. Propose Logging tech stack and configuration
+- FP-69. Fix monitoring-alloy-logs Daemon set stuck in Pending
 
 ## [2.3.0] - 23-Dec-2026
 
