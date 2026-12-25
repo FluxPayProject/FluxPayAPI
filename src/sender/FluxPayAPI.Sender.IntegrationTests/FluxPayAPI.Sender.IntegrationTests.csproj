@@ -10,6 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.6" />
         <PackageReference Include="FluentAssertions" Version="8.9.0" />
         <PackageReference Include="SSH.NET" Version="2026.0.1" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.11.0" />
@@ -31,6 +32,8 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="../../authorization/FluxPayAPI.Authorization.BusinessLogic/FluxPayAPI.Authorization.BusinessLogic.csproj" />
+      <ProjectReference Include="../../consumer/FluxPayAPI.Consumer.Presentation/FluxPayAPI.Consumer.Presentation.csproj" />
       <ProjectReference Include="..\FluxPayAPI.Sender.Presentation\FluxPayAPI.Sender.Presentation.csproj" />
     </ItemGroup>
 </Project>

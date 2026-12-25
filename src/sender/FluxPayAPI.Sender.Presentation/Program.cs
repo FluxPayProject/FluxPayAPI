@@ -19,6 +19,7 @@ using Microsoft.IdentityModel.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddFluxPayLogging();
+builder.AddFluxPayTracing("sender");
 builder.AddFluxPayMetrics();
 
 builder.WebHost.ConfigureKestrel(options =>

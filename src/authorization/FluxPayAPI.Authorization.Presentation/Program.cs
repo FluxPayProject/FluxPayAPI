@@ -12,6 +12,7 @@ using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddFluxPayLogging();
+builder.AddFluxPayTracing("authorization");
 builder.AddFluxPayMetrics();
 
 var azAdSection = builder.Configuration.GetSection(AppSettingsConstants.AzureAdSelection);

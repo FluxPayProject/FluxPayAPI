@@ -18,6 +18,7 @@ using Microsoft.IdentityModel.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddFluxPayLogging();
+builder.AddFluxPayTracing("consumer");
 builder.AddFluxPayMetrics();
 builder.Services.AddReceiveObserver<MessageMetricsObserver>();
 

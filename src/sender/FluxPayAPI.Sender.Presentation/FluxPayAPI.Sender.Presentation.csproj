@@ -11,6 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="FluxPayAPI.Sender.IntegrationTests" />
       <ProjectReference Include="..\FluxPayAPI.Sender.BusinessLogic\FluxPayAPI.Sender.BusinessLogic.csproj" />
       <ProjectReference Include="..\FluxPayAPI.Sender.Domain\FluxPayAPI.Sender.Domain.csproj" />
     </ItemGroup>

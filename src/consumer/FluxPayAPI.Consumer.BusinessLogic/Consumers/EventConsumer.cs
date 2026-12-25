@@ -471,7 +471,8 @@ public class EventConsumer :
         var message = context.Message;
         var command = new CreateUserCommand(message.UserId, message.Email, message.UserRole, message.UserStatus);
 
-        await _createUserCommandHandler.HandleAsync(command);
+        var result = await _createUserCommandHandler.HandleAsync(command);
+        System.Diagnostics.Activity.Current?.SetFluxPayOutcome(result.IsSuccess);
     }
 
     public async Task Consume(ConsumeContext<UserNotSuspendedEventMessage> context)

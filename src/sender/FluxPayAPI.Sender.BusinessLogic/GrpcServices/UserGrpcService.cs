@@ -55,6 +55,7 @@ public class UserGrpcService : User.UserBase
         }
         finally
         {
+            Activity.Current?.SetFluxPayOutcome(outcome == "success");
             CreateUserDuration.WithLabels(outcome).Observe(Stopwatch.GetElapsedTime(started).TotalSeconds);
         }
     }
