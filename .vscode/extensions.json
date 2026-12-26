@@ -1,10 +1,18 @@
 {
-    "recommendations": [
-        "hashicorp.terraform",
-        "editorconfig.editorconfig",
-        "openai.chatgpt",
-        "ms-dotnettools.csharp",
-        "ms-dotnettools.csdevkit",
-        "ms-azuretools.vscode-containers"
-    ]
+  "recommendations": [
+    "hashicorp.terraform",
+    "editorconfig.editorconfig",
+    "openai.chatgpt",
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+    "ms-azuretools.vscode-containers",
+    "ms-python.vscode-pylance",
+    "ms-python.python",
+    "ms-python.debugpy",
+    "ms-python.vscode-python-envs",
+    "tamasfe.even-better-toml",
+    "charliermarsh.ruff",
+    "editorconfig.editorconfig",
+    "streetsidesoftware.code-spell-checker"
+  ]
 }

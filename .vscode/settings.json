@@ -14,12 +14,73 @@
   "files.autoSaveDelay": 1000,
   "cSpell.words": [
     "ASPNETCORE",
+    "Brzenk",
     "BUILDKIT",
+    "charliermarsh",
+    "debugpy",
+    "Descheduler",
+    "docstrings",
+    "esbenp",
     "fluxpay",
+    "fluxpayproject",
     "gittools",
+    "isort",
+    "keepends",
+    "Kolosov",
+    "kustomizations",
+    "mypy",
+    "Nikolas",
     "Npgsql",
+    "oneline",
+    "pycache",
+    "pycodestyle",
+    "Pyflakes",
+    "pytest",
+    "pyupgrade",
+    "tamasfe",
+    "tfstate",
+    "venv",
     "VENV"
   ],
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "files.associations": {
+    "*.toml": "toml"
+  },
+  "editor.fontWeight": "300",
+  "editor.formatOnSave": true,
+  "editor.formatOnPaste": true,
+  "editor.formatOnType": false,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    }
+  },
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+    "editor.wordWrap": "on"
+  },
+  "prettier.proseWrap": "always",
+  "prettier.printWidth": 79,
+  "prettier.tabWidth": 4,
+  "[json]": {
+    "editor.defaultFormatter": "vscode.json-language-features",
+    "editor.formatOnSave": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "vscode.json-language-features",
+    "editor.formatOnSave": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
   "workbench.editor.enablePreview": false,
   "workbench.editor.enablePreviewFromQuickOpen": false,
   "workbench.list.openMode": "doubleClick",
