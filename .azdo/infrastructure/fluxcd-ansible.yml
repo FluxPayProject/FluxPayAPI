@@ -12,9 +12,9 @@ resources:
 variables:
   - group: FluxCD_Ansible_Vault
   - name: aksResourceGroup
-    value: rg-aks-d01
+    value: rg-fluxpay-aks-node-d01
   - name: aksClusterName
-    value: my-aks-cluster-d01
+    value: fluxpay-aks-d01
 
 stages:
   - template: ../templates/fluxcd-ansible-stages.yml

@@ -1,7 +1,7 @@
 variable "resource_group_name" {
   type        = string
   description = "Base name of the AKS resource group. The environment prefix is appended to it."
-  default     = "rg-aks"
+  default     = "rg-fluxpay-aks"
 }
 
 variable "resource_group_location" {
@@ -19,19 +19,19 @@ variable "prefix" {
 variable "cluster_name" {
   type        = string
   description = "Base name of the AKS cluster. The environment prefix is appended to it."
-  default     = "my-aks-cluster"
+  default     = "fluxpay-aks"
 }
 
 variable "kubernetes_version" {
   type        = string
   description = "Kubernetes version used by AKS."
-  default     = "1.35"
+  default     = "1.37.2"
 }
 
 variable "default_node_pool_vm_size" {
   type        = string
   description = "Virtual machine size for the AKS system node pool."
-  default     = "Standard_D4s_v5"
+  default     = "Standard_D4s_v5" # 4 vCPU, 16 RAM
 }
 
 variable "default_node_pool_type" {
