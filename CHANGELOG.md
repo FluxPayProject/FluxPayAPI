@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-70. Implement Kubernetes Descheduler for balanced pods scaling
 - FP-71. Move all flux-kustomizations, helm repositories, helm releases under flux-system namespace
 - FP-72. Refactor FluxPay microservices FluxCD manifests
+- FP-73. Refactor Monitoring FluxCD manifests
 
 ## [2.3.0] - 23-Dec-2026
 
