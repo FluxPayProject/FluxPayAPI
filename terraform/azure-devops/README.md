@@ -80,36 +80,21 @@ From the repository root:
 cd terraform/azure-devops
 ```
 
-Create the ignored `backend.hcl` locally:
-
-```hcl
-storage_account_name = "tfstatestorage011"
-container_name       = "tfstatecontainer01"
-key                  = "fluxpay.azdo.libraries.tfstate"
-sas_token            = "<backend SAS token>"
-```
-
-The backend key points to the existing state blob and must match its name.
-
-Supply secrets through protected environment variables:
+Copy the source template to your home directory and fill in the credentials:
 
 ```bash
-export AZDO_ORG_SERVICE_URL="https://dev.azure.com/FluxPayProject"
-export AZDO_PERSONAL_ACCESS_TOKEN="<Azure DevOps PAT>"
-export TF_VAR_github_pat="<fine-grained GitHub PAT>"
-export TF_VAR_backend_sas_token="<backend SAS token>"
-export TF_VAR_azure_client_secret="<Azure service-principal secret>"
-export TF_VAR_cloudflare_api_key="<Cloudflare API key>"
-export TF_VAR_docker_hub_token="<Docker Hub token>"
-export TF_VAR_azure_acr_password="<ACR password>"
-export TF_VAR_fluxcd_ansible_github_pat="<read-only GitHub PAT for the Ansible repository>"
-export TF_VAR_ansible_vault_password="<Ansible Vault password>"
-export TF_VAR_snyk_token="<Snyk API token>"
-export TF_VAR_manage_sonarcloud=true
-export TF_VAR_sonarcloud_token="<SonarCloud token>"
-export TF_VAR_fluxpay_ghcr_user="<GHCR username>"
-export TF_VAR_fluxpay_ghcr_token="<GHCR publication token>"
-export TF_VAR_fluxpay_gitops_token="<GitOps repository write token>"
+cp .fluxpay-azdo-source.example ~/.fluxpay-azdo-source
+chmod 600 ~/.fluxpay-azdo-source
+${EDITOR:-vi} ~/.fluxpay-azdo-source
+```
+
+The template exports the local provider credentials and `TF_VAR_*` values. It
+also sets the backend settings Terraform needs for `init`; the backend key must
+continue to point to the existing state blob. After replacing every placeholder:
+
+```bash
+source ~/.fluxpay-azdo-source
+terraform init
 ```
 
 Defaults and optional overrides are in `variables.tf`. `azure_client_id` and

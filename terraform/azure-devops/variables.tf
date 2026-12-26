@@ -1,3 +1,7 @@
+#################################################################################################################
+# NON-SENSITIVE VARIABLES
+#################################################################################################################
+
 variable "organization_url" {
   description = "Azure DevOps organization URL used by the provider."
   type        = string
@@ -14,18 +18,6 @@ variable "github_repository_id" {
   description = "GitHub repository in OWNER/REPOSITORY form used by all YAML pipelines."
   type        = string
   default     = "FluxPayProject/FluxPayAPI"
-}
-
-variable "github_pat" {
-  description = "GitHub PAT used to create the repository service connection and manage Actions secrets; see DEVELOPER_ACCESS.md for required permissions."
-  type        = string
-  sensitive   = true
-  nullable    = false
-
-  validation {
-    condition     = length(trimspace(var.github_pat)) > 0
-    error_message = "github_pat must be a non-empty GitHub PAT."
-  }
 }
 
 variable "pipeline_default_branch" {
@@ -57,22 +49,10 @@ variable "infrastructure_state_key" {
   default     = "azure.tfstate"
 }
 
-variable "backend_sas_token" {
-  description = "SAS token exposed to infrastructure pipelines as a protected variable."
-  type        = string
-  sensitive   = true
-}
-
 variable "azure_client_id" {
   description = "Azure service-principal client ID consumed by infrastructure pipelines."
   type        = string
   default     = "ab0a5dc1-ee52-4574-96e0-469f237928a6"
-}
-
-variable "azure_client_secret" {
-  description = "Azure service-principal client secret consumed by infrastructure pipelines."
-  type        = string
-  sensitive   = true
 }
 
 variable "azure_subscription_id" {
@@ -90,19 +70,13 @@ variable "azure_tenant_id" {
 variable "azure_subscription_name" {
   description = "Azure subscription name used by the Azure Resource Manager service connection."
   type        = string
-  default     = "Mitra"
+  default     = "Mithra"
 }
 
 variable "docker_hub_username" {
   description = "Docker Hub account used by the existing Docker Hub service connection."
   type        = string
   default     = "petrokolosov"
-}
-
-variable "docker_hub_token" {
-  description = "Docker Hub access token supplied through TF_VAR_docker_hub_token."
-  type        = string
-  sensitive   = true
 }
 
 variable "azure_acr_registry_url" {
@@ -123,16 +97,50 @@ variable "azure_acr_email" {
   default     = "kolosovp94@gmail.com"
 }
 
-variable "azure_acr_password" {
-  description = "Registry password supplied through TF_VAR_azure_acr_password."
-  type        = string
-  sensitive   = true
-}
-
 variable "manage_sonarcloud" {
   description = "Create and manage SonarCloud once a working token is available."
   type        = bool
   default     = false
+}
+
+#################################################################################################################
+# SENSITIVE VARIABLES
+#################################################################################################################
+
+variable "github_pat" {
+  description = "GitHub PAT used to create the repository service connection and manage Actions secrets; see DEVELOPER_ACCESS.md for required permissions."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.github_pat)) > 0
+    error_message = "github_pat must be a non-empty GitHub PAT."
+  }
+}
+
+variable "backend_sas_token" {
+  description = "SAS token exposed to infrastructure pipelines as a protected variable."
+  type        = string
+  sensitive   = true
+}
+
+variable "azure_client_secret" {
+  description = "Azure service-principal client secret consumed by infrastructure pipelines."
+  type        = string
+  sensitive   = true
+}
+
+variable "docker_hub_token" {
+  description = "Docker Hub access token supplied through TF_VAR_docker_hub_token."
+  type        = string
+  sensitive   = true
+}
+
+variable "azure_acr_password" {
+  description = "Registry password supplied through TF_VAR_azure_acr_password."
+  type        = string
+  sensitive   = true
 }
 
 variable "sonarcloud_token" {

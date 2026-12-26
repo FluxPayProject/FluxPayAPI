@@ -1,0 +1,26 @@
+# Copy this file to ~/.fluxpay-azdo-source, fill in the values, then run:
+#   source ~/.fluxpay-azdo-source
+#   cd terraform/azure-devops && terraform init
+
+export AZDO_ORG_SERVICE_URL="https://dev.azure.com/FluxPayProject"
+export AZDO_PERSONAL_ACCESS_TOKEN="<Azure DevOps PAT>"
+
+# terraform init reads these backend settings from TF_CLI_ARGS_init. ARM_SAS_TOKEN
+# authenticates the azurerm backend; TF_VAR_backend_sas_token is the Terraform input.
+export ARM_SAS_TOKEN="<backend SAS token>"
+export TF_CLI_ARGS_init="-backend-config=storage_account_name=tfstatestorage011 -backend-config=container_name=tfstatecontainer01 -backend-config=key=fluxpay.azdo.libraries.tfstate"
+
+export TF_VAR_github_pat="<fine-grained GitHub PAT>"
+export TF_VAR_backend_sas_token="$ARM_SAS_TOKEN"
+export TF_VAR_azure_client_secret="<Azure service-principal secret>"
+export TF_VAR_cloudflare_api_key="<Cloudflare API key>"
+export TF_VAR_docker_hub_token="<Docker Hub token>"
+export TF_VAR_azure_acr_password="<ACR password>"
+export TF_VAR_fluxcd_ansible_github_pat="<read-only GitHub PAT for the Ansible repository>"
+export TF_VAR_ansible_vault_password="<Ansible Vault password>"
+export TF_VAR_snyk_token="<Snyk API token in UUID format>"
+export TF_VAR_manage_sonarcloud=true
+export TF_VAR_sonarcloud_token="<SonarCloud token>"
+export TF_VAR_fluxpay_ghcr_user="<GHCR username>"
+export TF_VAR_fluxpay_ghcr_token="<GHCR publication token>"
+export TF_VAR_fluxpay_gitops_token="<GitOps repository write token>"
