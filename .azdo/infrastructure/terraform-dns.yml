@@ -25,20 +25,18 @@ pr:
 variables:
   - group: Cloudflare_API_Key
   - group: Terraform_Backend_StateFile_Settings
-  - name: terraformVersion
-    value: '1.16.0'
   - name: workingDirectory
-    value: '$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev'
+    value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
   - name: cloudflareStateFile
-    value: 'cloudflare-dev.tfstate'
+    value: fluxpay.cloudflare.tfstate
   - name: aksResourceGroup
     value: rg-aks-d01
   - name: aksClusterName
     value: my-aks-cluster-d01
   - name: planStageName
-    value: 'Cloudflare_Plan'
+    value: "Cloudflare_Plan"
   - name: applyStageName
-    value: 'Cloudflare_Apply'
+    value: "Cloudflare_Apply"
 
 stages:
   - template: ../templates/terraform-plan-stages.yml
@@ -71,7 +69,7 @@ stages:
       stateFile: $(cloudflareStateFile)
       sasToken: $(library-sas-token)
       environment: dev
-      dependsOn: [ '${{ variables.planStageName }}' ]
+      dependsOn: ["${{ variables.planStageName }}"]
       condition: ${{ variables.planStageName }}
       additionalCondition: >-
         or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),

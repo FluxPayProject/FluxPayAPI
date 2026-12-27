@@ -14,7 +14,7 @@ variables:
   - group: Terraform_Azure_Credentials
   - group: Terraform_Backend_StateFile_Settings
   - name: System.Debug
-    value: 'false'
+    value: "false"
   - name: planStageName
     value: "Terraform_Plan_Destroy"
   - name: applyStageName
@@ -54,5 +54,5 @@ stages:
       clientSecret: $(library-client-secret)
       tenantId: $(library-tenant-id)
       environment: dev
-      dependsOn: [ '${{ variables.planStageName }}' ]
+      dependsOn: ["${{ variables.planStageName }}"]
       condition: ${{ variables.planStageName }}

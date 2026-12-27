@@ -14,12 +14,10 @@ variables:
   - group: Terraform_Backend_StateFile_Settings
   - group: FluxCD_Ansible_Vault
   - group: Cloudflare_API_Key
-  - name: terraformVersion
-    value: '1.16.0'
   - name: cloudflareWorkingDirectory
-    value: '$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev'
+    value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
   - name: cloudflareStateFile
-    value: 'cloudflare-dev.tfstate'
+    value: fluxpay.cloudflare.tfstate
   - name: aksResourceGroup
     value: rg-aks-d01
   - name: aksClusterName

@@ -1,9 +1,9 @@
 """Install FluxCD and wait for the public IPv4 address of the Traefik LoadBalancer."""
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 from traefik_ip import wait_for_traefik_ip
 
@@ -23,9 +23,18 @@ def main():
 
         subprocess.run(
             [
-                "az", "aks", "get-credentials", "--only-show-errors",
-                "--resource-group", env["AKS_RESOURCE_GROUP"], "--name", cluster,
-                "--file", str(kubeconfig), "--context", cluster,
+                "az",
+                "aks",
+                "get-credentials",
+                "--only-show-errors",
+                "--resource-group",
+                env["AKS_RESOURCE_GROUP"],
+                "--name",
+                cluster,
+                "--file",
+                str(kubeconfig),
+                "--context",
+                cluster,
             ],
             env=env,
             check=True,
@@ -34,9 +43,14 @@ def main():
         # cat reads the password from the stdin pipe inherited from Ansible.
         subprocess.run(
             [
-                "ansible-playbook", "install-fluxcd-operator.yml",
-                "--vault-password-file", "/bin/cat",
-                "--extra-vars", "@vault/aks.yml", "--extra-vars", "@vault/aks-vars.yml",
+                "ansible-playbook",
+                "install-fluxcd-operator.yml",
+                "--vault-password-file",
+                "/bin/cat",
+                "--extra-vars",
+                "@vault/aks.yml",
+                "--extra-vars",
+                "@vault/aks-vars.yml",
             ],
             env=env,
             input=password.encode("utf-8").strip(),

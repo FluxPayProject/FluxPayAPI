@@ -46,7 +46,7 @@ variable "backend_container_name" {
 variable "infrastructure_state_key" {
   description = "Blob key used by the Azure infrastructure Terraform root."
   type        = string
-  default     = "azure.tfstate"
+  default     = "fluxpay.azure.tfstate"
 }
 
 variable "azure_client_id" {
