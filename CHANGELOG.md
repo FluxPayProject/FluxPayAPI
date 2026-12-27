@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - FP-72. Refactor FluxPay microservices FluxCD manifests
 - FP-73. Refactor Monitoring FluxCD manifests
 - FP-75. Increase max pods count for node pool in Terraform
+- FP-78. Refactor Azure DevOps Terraform module
 
 ## [2.3.0] - 23-Dec-2026
 
