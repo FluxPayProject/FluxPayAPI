@@ -48,6 +48,9 @@ stages:
         - template: /.azdo/templates/cloudflare-prepare-steps.yml
           parameters:
             workingDirectory: $(workingDirectory)
+            azureSubscription: Azure_Connection
+            aksResourceGroup: $(aksResourceGroup)
+            aksClusterName: $(aksClusterName)
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
 
