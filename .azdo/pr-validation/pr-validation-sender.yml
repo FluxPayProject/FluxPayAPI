@@ -56,7 +56,7 @@ pool:
   vmImage: "ubuntu-latest"
 
 stages:
-  - template: ../templates/docker-build-stage.yml
+  - template: ../templates/docker-build-stages.yml
     parameters:
       stageName: "PR_Validation_${{ variables.appName }}"
       jobName: "PR_Validation_${{ variables.appName }}"
@@ -68,13 +68,13 @@ stages:
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj"
       scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-sender.sh"
       dockerServiceConnection: "Docker_Hub_Connection"
-  - template: ../templates/helm-publish-stage.yml
+  - template: ../templates/helm-publish-stages.yml
     parameters:
       ghcrUser: $(ghcr-user)
       ghcrToken: $(ghcr-token)
       service: sender
       dockerStage: "PR_Validation_${{ variables.appName }}"
-  - template: ../templates/gitops-update-stage.yml
+  - template: ../templates/gitops-update-stages.yml
     parameters:
       gitopsRepository: $(gitops-repository)
       gitopsToken: $(gitops-token)

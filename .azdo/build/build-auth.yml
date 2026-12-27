@@ -19,7 +19,7 @@ pool:
   name: FluxPay-AKS
 
 stages:
-  - template: ../templates/docker-build-stage.yml
+  - template: ../templates/docker-build-stages.yml
     parameters:
       stageName: "Build_Test_Push_${{ variables.appName }}"
       cleanupDocker: true
@@ -31,13 +31,13 @@ stages:
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj"
       dockerServiceConnection: "Docker_Hub_Connection"
       scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh"
-  - template: ../templates/helm-publish-stage.yml
+  - template: ../templates/helm-publish-stages.yml
     parameters:
       ghcrUser: $(ghcr-user)
       ghcrToken: $(ghcr-token)
       service: authorization
       dockerStage: "Build_Test_Push_${{ variables.appName }}"
-  - template: ../templates/gitops-update-stage.yml
+  - template: ../templates/gitops-update-stages.yml
     parameters:
       gitopsRepository: $(gitops-repository)
       gitopsToken: $(gitops-token)
