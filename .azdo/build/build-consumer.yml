@@ -10,12 +10,10 @@ trigger:
 pr: none
 
 variables:
-  - name: DOCKER_BUILDKIT
-    value: '1'
   - name: appName
-    value: 'Consumer'
+    value: "Consumer"
   - name: System.Debug
-    value: 'false'
+    value: "false"
 
 pool:
   name: FluxPay-AKS
@@ -23,21 +21,23 @@ pool:
 stages:
   - template: ../templates/docker-build-stage.yml
     parameters:
-      stageName: 'Build_Test_Push_${{ variables.appName }}'
+      stageName: "Build_Test_Push_${{ variables.appName }}"
       cleanupDocker: true
-      jobName: 'Build_Test_Push_${{ variables.appName }}'
-      solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
-      buildConfiguration: 'Release'
-      unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj'
+      jobName: "Build_Test_Push_${{ variables.appName }}"
+      solution: "$(System.DefaultWorkingDirectory)/FluxPayAPI.sln"
+      buildConfiguration: "Release"
+      unitTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj"
       shouldRunUnitTests: true
       shouldRunIntegrationTests: true
-      integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj'
-      dockerServiceConnection: 'Docker_Hub_Connection'
-      scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh'
+      integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj"
+      dockerServiceConnection: "Docker_Hub_Connection"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh"
   - template: ../templates/helm-publish-stage.yml
     parameters:
+      ghcrUser: $(ghcr-user)
+      ghcrToken: $(ghcr-token)
       service: consumer
-      dockerStage: 'Build_Test_Push_${{ variables.appName }}'
+      dockerStage: "Build_Test_Push_${{ variables.appName }}"
   - template: ../templates/gitops-update-stage.yml
     parameters:
       gitopsRepository: $(gitops-repository)

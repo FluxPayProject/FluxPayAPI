@@ -24,11 +24,11 @@ pr:
 
     exclude:
       # Docs
-      - '**/*.md'
+      - "**/*.md"
 
       # Docker compose (global/dev only)
-      - '**/docker-compose*.yml'
-      - '**/docker-compose*.yaml'
+      - "**/docker-compose*.yml"
+      - "**/docker-compose*.yaml"
 
       # Ignore other services explicitly
       - src/authorization/**
@@ -47,8 +47,6 @@ pr:
       - LICENSE
 
 variables:
-  - name: DOCKER_BUILDKIT
-    value: '1'
   - name: appName
     value: "Consumer"
   - name: System.Debug
@@ -60,20 +58,22 @@ pool:
 stages:
   - template: ../templates/docker-build-stage.yml
     parameters:
-      stageName: 'PR_Validation_${{ variables.appName }}'
-      jobName: 'PR_Validation_${{ variables.appName }}'
-      solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
-      buildConfiguration: 'Release'
-      unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj'
+      stageName: "PR_Validation_${{ variables.appName }}"
+      jobName: "PR_Validation_${{ variables.appName }}"
+      solution: "$(System.DefaultWorkingDirectory)/FluxPayAPI.sln"
+      buildConfiguration: "Release"
+      unitTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj"
       shouldRunUnitTests: true
       shouldRunIntegrationTests: true
-      integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj'
+      integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj"
       scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh"
       dockerServiceConnection: "Docker_Hub_Connection"
   - template: ../templates/helm-publish-stage.yml
     parameters:
+      ghcrUser: $(ghcr-user)
+      ghcrToken: $(ghcr-token)
       service: consumer
-      dockerStage: 'PR_Validation_${{ variables.appName }}'
+      dockerStage: "PR_Validation_${{ variables.appName }}"
   - template: ../templates/gitops-update-stage.yml
     parameters:
       gitopsRepository: $(gitops-repository)

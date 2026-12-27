@@ -4,6 +4,10 @@ parameters:
     values: [authorization, consumer, sender]
   - name: dockerStage
     type: string
+  - name: ghcrUser
+    type: string
+  - name: ghcrToken
+    type: string
 stages:
   - stage: Helm
     dependsOn: ${{ parameters.dockerStage }}
@@ -38,5 +42,5 @@ stages:
             env:
               CHART: ${{ parameters.service }}
               RELEASE_DIR: $(Pipeline.Workspace)/release
-              GHCR_USER: $(ghcr-user)
-              GHCR_TOKEN: $(ghcr-token)
+              GHCR_USER: ${{ parameters.ghcrUser }}
+              GHCR_TOKEN: ${{ parameters.ghcrToken }}
