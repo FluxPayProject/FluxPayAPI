@@ -27,7 +27,7 @@ resource "azuredevops_variable_group" "terraform_backend_settings" {
 
   variable {
     name  = "library-sonarcloud-state-file"
-    value = var.sonarcloud_token
+    value = var.library_sonarcloud_state_file
   }
 
   variable {
