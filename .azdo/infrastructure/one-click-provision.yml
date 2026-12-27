@@ -53,7 +53,6 @@ stages:
       tenantId: $(library-tenant-id)
       environment: dev
       dependsOn: [Azure_Plan]
-      condition: Azure_Plan
 
   - template: ../templates/fluxcd-ansible-stages.yml
     parameters:
@@ -98,6 +97,5 @@ stages:
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: [Cloudflare_Plan]
-      condition: Cloudflare_Plan
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)

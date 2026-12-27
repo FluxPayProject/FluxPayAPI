@@ -15,9 +15,6 @@ variables:
   - name: System.Debug
     value: "false"
 
-pool:
-  name: FluxPay-AKS
-
 stages:
   - template: ../templates/docker-build-stages.yml
     parameters:

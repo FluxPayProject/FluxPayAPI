@@ -38,7 +38,6 @@ stages:
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: [Cloudflare_Plan_Destroy]
-      condition: Cloudflare_Plan_Destroy
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
 
@@ -77,4 +76,3 @@ stages:
       tenantId: $(library-tenant-id)
       environment: dev
       dependsOn: [Azure_Plan_Destroy]
-      condition: Azure_Plan_Destroy

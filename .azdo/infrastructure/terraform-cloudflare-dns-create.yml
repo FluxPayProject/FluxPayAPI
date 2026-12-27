@@ -1,26 +1,29 @@
-trigger:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - terraform/cloudflare/**
-      - .azdo/infrastructure/terraform-dns.yml
-      - .azdo/infrastructure/traefik_ip.py
-      - .azdo/templates/cloudflare-prepare-steps.yml
-      - .azdo/templates/terraform-*.yml
+# trigger:
+#   branches:
+#     include:
+#       - main
+#   paths:
+#     include:
+#       - terraform/cloudflare/**
+#       - .azdo/infrastructure/terraform-dns.yml
+#       - .azdo/infrastructure/traefik_ip.py
+#       - .azdo/templates/cloudflare-prepare-steps.yml
+#       - .azdo/templates/terraform-*.yml
 
-pr:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - terraform/cloudflare/**
-      - .azdo/infrastructure/terraform-dns.yml
-      - .azdo/infrastructure/traefik_ip.py
-      - .azdo/templates/cloudflare-prepare-steps.yml
-      - .azdo/templates/terraform-*.yml
+# pr:
+#   branches:
+#     include:
+#       - main
+#   paths:
+#     include:
+#       - terraform/cloudflare/**
+#       - .azdo/infrastructure/terraform-dns.yml
+#       - .azdo/infrastructure/traefik_ip.py
+#       - .azdo/templates/cloudflare-prepare-steps.yml
+#       - .azdo/templates/terraform-*.yml
+
+trigger: none
+pr: none
 
 variables:
   - group: Cloudflare_API_Key
@@ -62,7 +65,7 @@ stages:
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: ["${{ variables.planStageName }}"]
