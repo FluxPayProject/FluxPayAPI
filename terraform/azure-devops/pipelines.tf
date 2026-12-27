@@ -55,9 +55,9 @@ locals {
       default_branch = "refs/heads/develop"
     }
     terraform_create = {
-      name      = "Terraform Create"
+      name      = "Terraform Azure Create"
       folder    = "\\Infrastructure"
-      yaml_path = ".azdo/infrastructure/terraform-create.yml"
+      yaml_path = ".azdo/infrastructure/terraform-azure-create.yml"
     }
     fluxcd_ansible = {
       name           = "FluxCD Ansible"
@@ -66,27 +66,27 @@ locals {
       default_branch = "refs/heads/develop"
     }
     terraform_destroy = {
-      name           = "Terraform Destroy"
+      name           = "Terraform Azure Destroy"
       folder         = "\\Infrastructure"
-      yaml_path      = ".azdo/infrastructure/terraform-destroy.yml"
+      yaml_path      = ".azdo/infrastructure/terraform-azure-destroy.yml"
       default_branch = "refs/heads/develop"
     }
     cloudflare_drop = {
-      name           = "Cloudflare Drop"
+      name           = "Cloudflare DNS Destroy"
       folder         = "\\Infrastructure"
-      yaml_path      = ".azdo/infrastructure/cloudflare-drop.yml"
+      yaml_path      = ".azdo/infrastructure/terraform-cloudflare-dns-destroy.yml"
       default_branch = "refs/heads/develop"
     }
     cloudflare_dns = {
-      name           = "Cloudflare DNS"
+      name           = "Cloudflare DNS Create"
       folder         = "\\Infrastructure"
-      yaml_path      = ".azdo/infrastructure/terraform-dns.yml"
+      yaml_path      = ".azdo/infrastructure/terraform-cloudflare-dns-create.yml"
       default_branch = "refs/heads/develop"
     }
     azure_devops_configure = {
       name           = "Azure DevOps Configure"
       folder         = "\\Infrastructure"
-      yaml_path      = ".azdo/infrastructure/azure-devops-configure.yml"
+      yaml_path      = ".azdo/infrastructure/terraform-azure-devops-configure.yml"
       default_branch = "refs/heads/develop"
     }
   }

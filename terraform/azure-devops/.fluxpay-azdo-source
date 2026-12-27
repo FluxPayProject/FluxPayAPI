@@ -8,7 +8,7 @@ export AZDO_PERSONAL_ACCESS_TOKEN="<Azure DevOps PAT>"
 # terraform init reads these backend settings from TF_CLI_ARGS_init. ARM_SAS_TOKEN
 # authenticates the azurerm backend; TF_VAR_backend_sas_token is the Terraform input.
 export ARM_SAS_TOKEN="<backend SAS token>"
-export TF_CLI_ARGS_init="-backend-config=storage_account_name=tfstatestorage011 -backend-config=container_name=tfstatecontainer01 -backend-config=key=fluxpay.azdo.libraries.tfstate"
+export TF_CLI_ARGS_init="-backend-config=storage_account_name=tfstatestorage011 -backend-config=container_name=tfstatecontainer01 -backend-config=key=fluxpay.azdo.tfstate"
 
 export TF_VAR_github_pat="<fine-grained GitHub PAT>"
 export TF_VAR_backend_sas_token="$ARM_SAS_TOKEN"

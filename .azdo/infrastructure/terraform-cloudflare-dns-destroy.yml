@@ -1,0 +1,40 @@
+trigger: none
+pr: none
+
+variables:
+  - group: Cloudflare_API_Key
+  - group: Terraform_Backend_StateFile_Settings
+  - name: workingDirectory
+    value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
+  - name: planStageName
+    value: "Cloudflare_Plan_Destroy"
+  - name: applyStageName
+    value: "Cloudflare_Destroy"
+
+stages:
+  - template: ../templates/terraform-plan-stages.yml
+    parameters:
+      stageName: ${{ variables.planStageName }}
+      vmImage: ubuntu-latest
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-cloudflare-state-file)
+      sasToken: $(library-sas-token)
+      destroy: true
+      terraformEnvironment:
+        CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
+
+  - template: ../templates/terraform-apply-stages.yml
+    parameters:
+      stageName: ${{ variables.applyStageName }}
+      vmImage: ubuntu-latest
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-cloudflare-state-file)
+      sasToken: $(library-sas-token)
+      environment: dev
+      dependsOn: ["${{ variables.planStageName }}"]
+      terraformEnvironment:
+        CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)

@@ -1,0 +1,72 @@
+trigger: none
+pr: none
+
+variables:
+  - group: FluxPay-secrets-manual-only
+  - name: workingDirectory
+    value: "$(System.DefaultWorkingDirectory)/terraform/azure-devops"
+  - name: storageAccount
+    value: tfstatestorage011
+  - name: storageContainer
+    value: tfstatecontainer01
+  - name: stateFile
+    value: fluxpay.azdo.tfstate
+
+stages:
+  - template: ../templates/terraform-plan-stages.yml
+    parameters:
+      stageName: Azure_DevOps_Plan
+      dependsOn: []
+      planArtifactName: azure-devops-plan
+      vmImage: ubuntu-latest
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(storageAccount)
+      storageContainer: $(storageContainer)
+      stateFile: $(stateFile)
+      sasToken: $(lib-manual-backend-sas-token)
+      destroy: false
+      terraformEnvironment:
+        AZDO_PERSONAL_ACCESS_TOKEN: $(lib-manual-azure-devops-pat)
+        TF_VAR_backend_sas_token: $(lib-manual-backend-sas-token)
+        TF_VAR_github_pat: $(lib-manual-github-pat)
+        TF_VAR_azure_client_secret: $(lib-manual-azure-client-secret)
+        TF_VAR_cloudflare_api_key: $(lib-manual-cloudflare-api-key)
+        TF_VAR_docker_hub_token: $(lib-manual-docker-hub-token)
+        TF_VAR_azure_acr_password: $(lib-manual-azure-acr-password)
+        TF_VAR_fluxcd_ansible_github_pat: $(lib-manual-fluxcd-ansible-github-pat)
+        TF_VAR_ansible_vault_password: $(lib-manual-ansible-vault-password)
+        TF_VAR_fluxpay_ghcr_user: $(lib-manual-fluxpay-ghcr-user)
+        TF_VAR_fluxpay_ghcr_token: $(lib-manual-fluxpay-ghcr-token)
+        TF_VAR_fluxpay_gitops_token: $(lib-manual-fluxpay-gitops-token)
+        TF_VAR_manage_sonarcloud: "true"
+        TF_VAR_sonarcloud_token: $(lib-manual-sonarcloud-token)
+        TF_VAR_snyk_token: $(lib-manual-snyk-token)
+
+  - template: ../templates/terraform-apply-stages.yml
+    parameters:
+      stageName: Azure_DevOps_Apply
+      planArtifactName: azure-devops-plan
+      vmImage: ubuntu-latest
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(storageAccount)
+      storageContainer: $(storageContainer)
+      stateFile: $(stateFile)
+      sasToken: $(lib-manual-backend-sas-token)
+      environment: dev
+      dependsOn: [Azure_DevOps_Plan]
+      terraformEnvironment:
+        AZDO_PERSONAL_ACCESS_TOKEN: $(lib-manual-azure-devops-pat)
+        TF_VAR_backend_sas_token: $(lib-manual-backend-sas-token)
+        TF_VAR_github_pat: $(lib-manual-github-pat)
+        TF_VAR_azure_client_secret: $(lib-manual-azure-client-secret)
+        TF_VAR_cloudflare_api_key: $(lib-manual-cloudflare-api-key)
+        TF_VAR_docker_hub_token: $(lib-manual-docker-hub-token)
+        TF_VAR_azure_acr_password: $(lib-manual-azure-acr-password)
+        TF_VAR_fluxcd_ansible_github_pat: $(lib-manual-fluxcd-ansible-github-pat)
+        TF_VAR_ansible_vault_password: $(lib-manual-ansible-vault-password)
+        TF_VAR_fluxpay_ghcr_user: $(lib-manual-fluxpay-ghcr-user)
+        TF_VAR_fluxpay_ghcr_token: $(lib-manual-fluxpay-ghcr-token)
+        TF_VAR_fluxpay_gitops_token: $(lib-manual-fluxpay-gitops-token)
+        TF_VAR_manage_sonarcloud: "true"
+        TF_VAR_sonarcloud_token: $(lib-manual-sonarcloud-token)
+        TF_VAR_snyk_token: $(lib-manual-snyk-token)

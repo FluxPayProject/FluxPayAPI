@@ -10,35 +10,33 @@ trigger:
 pr: none
 
 variables:
-  - name: DOCKER_BUILDKIT
-    value: '1'
   - name: appName
-    value: 'Sender'
+    value: "Sender"
   - name: System.Debug
-    value: 'false'
-
-pool:
-  name: FluxPay-AKS
+    value: "false"
 
 stages:
-  - template: ../templates/docker-build-stage.yml
+  - template: ../templates/docker-build-stages.yml
     parameters:
-      stageName: 'Build_Test_Push_${{ variables.appName }}'
-      docker:
-        cleanupDocker: true
-        jobName: 'Build_Test_Push_${{ variables.appName }}'
-        solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
-        buildConfiguration: 'Release'
-        unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj'
-        shouldRunIntegrationTests: true
-        shouldRunUnitTests: true
-        integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj'
-        dockerServiceConnection: 'Docker_Hub_Connection'
-        scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-sender.sh'
-  - template: ../templates/helm-publish-stage.yml
+      stageName: "Build_Test_Push_${{ variables.appName }}"
+      cleanupDocker: true
+      jobName: "Build_Test_Push_${{ variables.appName }}"
+      solution: "$(System.DefaultWorkingDirectory)/FluxPayAPI.sln"
+      buildConfiguration: "Release"
+      unitTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.UnitTests/FluxPayAPI.Sender.UnitTests.csproj"
+      shouldRunIntegrationTests: true
+      shouldRunUnitTests: true
+      integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj"
+      dockerServiceConnection: "Docker_Hub_Connection"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-sender.sh"
+  - template: ../templates/helm-publish-stages.yml
     parameters:
+      ghcrUser: $(ghcr-user)
+      ghcrToken: $(ghcr-token)
       service: sender
-      dockerStage: 'Build_Test_Push_${{ variables.appName }}'
-  - template: ../templates/gitops-update-stage.yml
+      dockerStage: "Build_Test_Push_${{ variables.appName }}"
+  - template: ../templates/gitops-update-stages.yml
     parameters:
+      gitopsRepository: $(gitops-repository)
+      gitopsToken: $(gitops-token)
       service: sender

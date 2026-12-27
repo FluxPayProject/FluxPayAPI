@@ -10,35 +10,32 @@ trigger:
 pr: none
 
 variables:
-  - name: DOCKER_BUILDKIT
-    value: '1'
   - name: appName
-    value: 'Auth'
+    value: "Auth"
   - name: System.Debug
-    value: 'false'
-
-pool:
-  name: FluxPay-AKS
+    value: "false"
 
 stages:
-  - template: ../templates/docker-build-stage.yml
+  - template: ../templates/docker-build-stages.yml
     parameters:
-      stageName: 'Build_Test_Push_${{ variables.appName }}'
-      docker:
-        cleanupDocker: true
-        jobName: 'Build_Test_Push_${{ variables.appName }}'
-        solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
-        buildConfiguration: 'Release'
-        # Auth currently has no unit test cases.
-        shouldRunUnitTests: false
-        shouldRunIntegrationTests: true
-        integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj'
-        dockerServiceConnection: 'Docker_Hub_Connection'
-        scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh'
-  - template: ../templates/helm-publish-stage.yml
+      stageName: "Build_Test_Push_${{ variables.appName }}"
+      cleanupDocker: true
+      jobName: "Build_Test_Push_${{ variables.appName }}"
+      solution: "$(System.DefaultWorkingDirectory)/FluxPayAPI.sln"
+      buildConfiguration: "Release"
+      shouldRunUnitTests: false
+      shouldRunIntegrationTests: true
+      integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj"
+      dockerServiceConnection: "Docker_Hub_Connection"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-auth.sh"
+  - template: ../templates/helm-publish-stages.yml
     parameters:
+      ghcrUser: $(ghcr-user)
+      ghcrToken: $(ghcr-token)
       service: authorization
-      dockerStage: 'Build_Test_Push_${{ variables.appName }}'
-  - template: ../templates/gitops-update-stage.yml
+      dockerStage: "Build_Test_Push_${{ variables.appName }}"
+  - template: ../templates/gitops-update-stages.yml
     parameters:
+      gitopsRepository: $(gitops-repository)
+      gitopsToken: $(gitops-token)
       service: authorization

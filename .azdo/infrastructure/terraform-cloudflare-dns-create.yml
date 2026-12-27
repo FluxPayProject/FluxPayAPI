@@ -6,26 +6,33 @@ variables:
   - group: Terraform_Backend_StateFile_Settings
   - name: workingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
-  - name: cloudflareStateFile
-    value: fluxpay.cloudflare.tfstate
   - name: planStageName
-    value: "Cloudflare_Plan_Destroy"
+    value: "Cloudflare_Plan"
   - name: applyStageName
-    value: "Cloudflare_Destroy"
+    value: "Cloudflare_Apply"
+  - name: aksResourceGroup
+    value: rg-fluxpay-aks-node-d01
+  - name: aksClusterName
+    value: fluxpay-aks-d01
 
 stages:
   - template: ../templates/terraform-plan-stages.yml
     parameters:
       stageName: ${{ variables.planStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
-      terraformBasePath: $(System.DefaultWorkingDirectory)/terraform/cloudflare
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
-      destroy: true
+      destroy: false
+      preparePlanSteps:
+        - template: /.azdo/templates/read-traefik-public-ip-steps.yml
+          parameters:
+            workingDirectory: $(workingDirectory)
+            azureSubscription: Azure_Connection
+            aksResourceGroup: $(aksResourceGroup)
+            aksClusterName: $(aksClusterName)
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
 
@@ -33,15 +40,12 @@ stages:
     parameters:
       stageName: ${{ variables.applyStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: ["${{ variables.planStageName }}"]
-      condition: ${{ variables.planStageName }}
-      additionalCondition: eq(variables['Build.SourceBranch'], 'refs/heads/develop')
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
