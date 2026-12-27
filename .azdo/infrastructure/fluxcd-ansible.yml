@@ -20,3 +20,6 @@ stages:
   - template: ../templates/fluxcd-ansible-stages.yml
     parameters:
       dependsOn: []
+      aksResourceGroup: $(aksResourceGroup)
+      aksClusterName: $(aksClusterName)
+      ansibleVaultPassword: $(ANSIBLE_VAULT_PASSWORD)

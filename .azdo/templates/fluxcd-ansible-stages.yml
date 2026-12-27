@@ -2,6 +2,12 @@ parameters:
   - name: dependsOn
     type: object
     default: []
+  - name: aksResourceGroup
+    type: string
+  - name: aksClusterName
+    type: string
+  - name: ansibleVaultPassword
+    type: string
 
 stages:
   - stage: FluxCD_Ansible
@@ -20,7 +26,7 @@ stages:
 
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.13'
+              versionSpec: "3.13"
 
           - bash: |
               set -euo pipefail
@@ -39,6 +45,6 @@ stages:
               inlineScript: |
                 exec python3 "$(Pipeline.Workspace)/s/fluxpay/.azdo/infrastructure/provision_fluxcd.py"
             env:
-              AKS_RESOURCE_GROUP: $(aksResourceGroup)
-              AKS_CLUSTER_NAME: $(aksClusterName)
-              ANSIBLE_VAULT_PASSWORD: $(ANSIBLE_VAULT_PASSWORD)
+              AKS_RESOURCE_GROUP: ${{ parameters.aksResourceGroup }}
+              AKS_CLUSTER_NAME: ${{ parameters.aksClusterName }}
+              ANSIBLE_VAULT_PASSWORD: ${{ parameters.ansibleVaultPassword }}

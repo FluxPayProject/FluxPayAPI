@@ -36,6 +36,7 @@
     "Npgsql",
     "oneline",
     "petrokolosov",
+    "pipefail",
     "pycache",
     "pycodestyle",
     "Pyflakes",
