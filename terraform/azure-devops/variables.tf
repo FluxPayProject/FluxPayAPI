@@ -119,7 +119,7 @@ variable "fluxpay_gitops_repository" {
 #################################################################################################################
 
 variable "github_pat" {
-  description = "GitHub PAT used to create the repository service connection and manage Actions secrets; see DEVELOPER_ACCESS.md for required permissions."
+  description = "GitHub PAT supplied through TF_VAR_github_pat."
   type        = string
   sensitive   = true
   nullable    = false
@@ -131,13 +131,13 @@ variable "github_pat" {
 }
 
 variable "backend_sas_token" {
-  description = "SAS token exposed to infrastructure pipelines as a protected variable."
+  description = "Backend SAS token supplied through TF_VAR_backend_sas_token."
   type        = string
   sensitive   = true
 }
 
 variable "azure_client_secret" {
-  description = "Azure service-principal client secret consumed by infrastructure pipelines."
+  description = "Azure service-principal client secret supplied through TF_VAR_azure_client_secret."
   type        = string
   sensitive   = true
 }
@@ -174,13 +174,13 @@ variable "snyk_token" {
 }
 
 variable "cloudflare_api_key" {
-  description = "Cloudflare API key consumed by the Cloudflare DNS pipeline."
+  description = "Cloudflare API key supplied through TF_VAR_cloudflare_api_key."
   type        = string
   sensitive   = true
 }
 
 variable "ansible_vault_password" {
-  description = "Password for the FluxCD AKS bootstrap Ansible Vault."
+  description = "Ansible Vault password supplied through TF_VAR_ansible_vault_password."
   type        = string
   sensitive   = true
   nullable    = false
@@ -192,7 +192,7 @@ variable "ansible_vault_password" {
 }
 
 variable "fluxcd_ansible_github_pat" {
-  description = "Read-only GitHub PAT for the FluxCD Ansible repository."
+  description = "FluxCD Ansible GitHub PAT supplied through TF_VAR_fluxcd_ansible_github_pat."
   type        = string
   sensitive   = true
   nullable    = false
@@ -206,11 +206,11 @@ variable "fluxcd_ansible_github_pat" {
 variable "fluxpay_ghcr_token" {
   type        = string
   sensitive   = true
-  description = "Token with write access to FluxPay OCI chart packages."
+  description = "FluxPay GHCR token supplied through TF_VAR_fluxpay_ghcr_token."
 }
 
 variable "fluxpay_gitops_token" {
   type        = string
   sensitive   = true
-  description = "GitHub credential with contents write access to the GitOps repository."
+  description = "FluxPay GitOps token supplied through TF_VAR_fluxpay_gitops_token."
 }
