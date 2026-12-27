@@ -27,10 +27,6 @@ variables:
   - group: Terraform_Backend_StateFile_Settings
   - name: workingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
-  - name: aksResourceGroup
-    value: rg-aks-d01
-  - name: aksClusterName
-    value: my-aks-cluster-d01
   - name: planStageName
     value: "Cloudflare_Plan"
   - name: applyStageName
@@ -42,7 +38,6 @@ stages:
       stageName: ${{ variables.planStageName }}
       vmImage: ubuntu-latest
       terraformVersion: $(terraformVersion)
-      terraformBasePath: $(System.DefaultWorkingDirectory)/terraform/cloudflare
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

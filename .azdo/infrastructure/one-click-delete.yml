@@ -16,7 +16,6 @@ stages:
       planArtifactName: cloudflare-destroy-plan
       vmImage: ubuntu-latest
       terraformVersion: $(terraformVersion)
-      terraformBasePath: $(System.DefaultWorkingDirectory)/terraform/cloudflare
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

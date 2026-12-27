@@ -13,11 +13,6 @@ parameters:
     type: string
     default: 1.16.0
 
-  - name: terraformBasePath
-    displayName: "Terraform base path checked by fmt"
-    type: string
-    default: "$(System.DefaultWorkingDirectory)/terraform/infrastructure"
-
   - name: workingDirectory
     displayName: "Working Directory for Terraform"
     type: string
@@ -106,10 +101,8 @@ stages:
           - bash: |
               terraform init -backend=false
               terraform validate
-              terraform fmt -check -recursive "$TF_BASE_PATH"
+              terraform fmt -check -recursive .
             displayName: "Run tf validate"
-            env:
-              TF_BASE_PATH: ${{ parameters.terraformBasePath }}
             workingDirectory: "${{ parameters.workingDirectory }}"
 
           - bash: |
