@@ -27,7 +27,7 @@ stages:
       sasToken: $(library-sas-token)
       destroy: false
       preparePlanSteps:
-        - template: /.azdo/templates/cloudflare-prepare-steps.yml
+        - template: /.azdo/templates/read-traefik-public-ip-steps.yml
           parameters:
             workingDirectory: $(workingDirectory)
             azureSubscription: Azure_Connection
