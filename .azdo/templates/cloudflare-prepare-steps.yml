@@ -21,4 +21,3 @@ steps:
     env:
       AKS_RESOURCE_GROUP: ${{ parameters.aksResourceGroup }}
       AKS_CLUSTER_NAME: ${{ parameters.aksClusterName }}
-      TRAEFIK_TFVARS: ${{ parameters.workingDirectory }}/traefik.auto.tfvars.json
