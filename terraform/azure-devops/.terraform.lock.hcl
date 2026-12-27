@@ -5,6 +5,7 @@ provider "registry.terraform.io/integrations/github" {
   version     = "6.13.0"
   constraints = "~> 6.13.0"
   hashes = [
+    "h1:2kD+4leuV8tBBXv+EPeehmfW6cDhIzVki61OXsGCtRI=",
     "h1:y0Sujto8gttV86innNp/LTMzq7CqsFpBs7XKH8AlMl4=",
     "zh:0ab29fc21699f34345cf0bbbe44745fd1b143b7c73b410c1dc4abe05ffad0a84",
     "zh:1aed10d06755d420bb3a893bf548ab2932297a9d094c04c5a8501e949ca186ed",
@@ -27,6 +28,7 @@ provider "registry.terraform.io/microsoft/azuredevops" {
   version     = "1.16.0"
   constraints = "~> 1.16.0"
   hashes = [
+    "h1:QJrHPLmYKc/Y/YZ3DvL+Ts5F6vzG7KFxOWuHVYi8RAo=",
     "h1:Y7sEi4HDDP7qGP5HRPaxBi0V1BGzvdIUmX214wp7MAA=",
     "zh:0be7adf0dcf772ba475956141f481bbf6a5adf311f1c650ecd4f5374de701131",
     "zh:2ce1a45ec25f4947904509ca9557ea0e0a2e97a16a31d419d2a023d281b030ad",

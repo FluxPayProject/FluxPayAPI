@@ -103,6 +103,17 @@ variable "manage_sonarcloud" {
   default     = false
 }
 
+variable "fluxpay_ghcr_user" {
+  type        = string
+  description = "GitHub account that owns the token used to publish FluxPay Helm charts."
+}
+
+variable "fluxpay_gitops_repository" {
+  type        = string
+  description = "HTTPS URL of the GitHub fluxcd-repository used by Flux."
+  default     = "https://github.com/FluxPayProject/fluxcd-repository.git"
+}
+
 #################################################################################################################
 # SENSITIVE VARIABLES
 #################################################################################################################
@@ -166,4 +177,40 @@ variable "cloudflare_api_key" {
   description = "Cloudflare API key consumed by the Cloudflare DNS pipeline."
   type        = string
   sensitive   = true
+}
+
+variable "ansible_vault_password" {
+  description = "Password for the FluxCD AKS bootstrap Ansible Vault."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.ansible_vault_password)) > 0
+    error_message = "The Ansible Vault password must not be empty."
+  }
+}
+
+variable "fluxcd_ansible_github_pat" {
+  description = "Read-only GitHub PAT for the FluxCD Ansible repository."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.fluxcd_ansible_github_pat)) > 0
+    error_message = "The FluxCD Ansible GitHub PAT must not be empty."
+  }
+}
+
+variable "fluxpay_ghcr_token" {
+  type        = string
+  sensitive   = true
+  description = "Token with write access to FluxPay OCI chart packages."
+}
+
+variable "fluxpay_gitops_token" {
+  type        = string
+  sensitive   = true
+  description = "GitHub credential with contents write access to the GitOps repository."
 }

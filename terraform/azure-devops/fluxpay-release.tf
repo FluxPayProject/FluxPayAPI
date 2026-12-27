@@ -1,26 +1,3 @@
-variable "fluxpay_ghcr_user" {
-  type        = string
-  description = "GitHub account that owns the token used to publish FluxPay Helm charts."
-}
-
-variable "fluxpay_ghcr_token" {
-  type        = string
-  sensitive   = true
-  description = "Token with write access to FluxPay OCI chart packages."
-}
-
-variable "fluxpay_gitops_repository" {
-  type        = string
-  description = "HTTPS URL of the GitHub fluxcd-repository used by Flux."
-  default     = "https://github.com/FluxPayProject/fluxcd-repository.git"
-}
-
-variable "fluxpay_gitops_token" {
-  type        = string
-  sensitive   = true
-  description = "GitHub credential with contents write access to the GitOps repository."
-}
-
 resource "azuredevops_variable_group" "fluxpay_ghcr_publisher" {
   project_id   = var.project_id
   name         = "FluxPay_GHCR_Publisher"

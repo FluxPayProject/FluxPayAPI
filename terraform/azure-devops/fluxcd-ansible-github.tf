@@ -1,15 +1,3 @@
-variable "fluxcd_ansible_github_pat" {
-  description = "Read-only GitHub PAT for the FluxCD Ansible repository."
-  type        = string
-  sensitive   = true
-  nullable    = false
-
-  validation {
-    condition     = length(trimspace(var.fluxcd_ansible_github_pat)) > 0
-    error_message = "The FluxCD Ansible GitHub PAT must not be empty."
-  }
-}
-
 resource "azuredevops_serviceendpoint_github" "fluxcd_ansible" {
   project_id            = var.project_id
   service_endpoint_name = "FluxCD_Ansible_GitHub"
