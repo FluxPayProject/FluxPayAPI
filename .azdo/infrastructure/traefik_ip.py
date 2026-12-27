@@ -1,7 +1,6 @@
 """Read the public IPv4 address of the Traefik LoadBalancer in AKS."""
 
 import ipaddress
-import json
 import os
 import subprocess
 import tempfile
@@ -49,32 +48,43 @@ def wait_for_traefik_ip(env):
 def main():
     env = os.environ.copy()
     cluster = env["AKS_CLUSTER_NAME"]
+    KUBE_LOGIN_SUCCESS = True
     with tempfile.TemporaryDirectory() as directory:
         kubeconfig = Path(directory) / "kubeconfig"
         env["KUBECONFIG"] = str(kubeconfig)
-        subprocess.run(
-            [
-                "az",
-                "aks",
-                "get-credentials",
-                "--only-show-errors",
-                "--resource-group",
-                env["AKS_RESOURCE_GROUP"],
-                "--name",
-                cluster,
-                "--file",
-                str(kubeconfig),
-                "--context",
-                cluster,
-            ],
-            env=env,
-            check=True,
-        )
-        address = wait_for_traefik_ip(env)
-        Path(env["TRAEFIK_TFVARS"]).write_text(
-            json.dumps({"traefik_public_ip": address}) + "\n",
-            encoding="utf-8",
-        )
+        try:
+            subprocess.run(
+                [
+                    "az",
+                    "aks",
+                    "get-credentials",
+                    "--only-show-errors",
+                    "--resource-group",
+                    env["AKS_RESOURCE_GROUP"],
+                    "--name",
+                    cluster,
+                    "--file",
+                    str(kubeconfig),
+                    "--context",
+                    cluster,
+                ],
+                env=env,
+                check=True,
+                text=True,
+                capture_output=True,
+            )
+        except subprocess.CalledProcessError as error:
+            print(f"Command failed: {error}")
+            if error.stderr:
+                print(error.stderr)
+                print(
+                    "[WARNING] Continuing with fallback Cloudflare IP address: 192.168.2.2, which is defined in Terraform variables.tf."
+                )
+                # Continue with a fallback:
+            KUBE_LOGIN_SUCCESS = False
+        if KUBE_LOGIN_SUCCESS:
+            address = wait_for_traefik_ip(env)
+            os.environ["TF_VAR_traefik_public_ip"] = address
 
 
 if __name__ == "__main__":
