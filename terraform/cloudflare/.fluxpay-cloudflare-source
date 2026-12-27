@@ -1,0 +1,3 @@
+export CLOUDFLARE_API_TOKEN=""
+export ARM_SAS_TOKEN=""
+export TF_CLI_ARGS_init="-backend-config=storage_account_name=tfstatestorage011 -backend-config=container_name=tfstatecontainer01 -backend-config=key=fluxpay.cloudflare.tfstate"

@@ -7,5 +7,5 @@ variable "cloudflare_zone_id" {
 variable "traefik_public_ip" {
   description = "Public IPv4 address exposed by the ingress controller LoadBalancer."
   type        = string
-  default     = "192.168.2.2"
+  default     = "200.120.50.11"
 }

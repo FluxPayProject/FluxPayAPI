@@ -78,7 +78,7 @@ def main():
             if error.stderr:
                 print(error.stderr)
                 print(
-                    "[WARNING] Continuing with fallback Cloudflare IP address: 192.168.2.2, which is defined in Terraform variables.tf."
+                    "[WARNING] Continuing with fallback Cloudflare IP address: 200.120.50.11, which is defined in Terraform variables.tf."
                 )
                 # Continue with a fallback:
             KUBE_LOGIN_SUCCESS = False
