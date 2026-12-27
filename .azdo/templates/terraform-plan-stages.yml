@@ -87,16 +87,10 @@ stages:
           - checkout: self
             fetchDepth: 0
 
-          - bash: |
-              sudo snap install tenv
-              tenv tf install ${{ parameters.terraformVersion }}
-              tenv tf use ${{ parameters.terraformVersion }}
-              echo "$PATH"
-              SOURCE_DIR="/home/runner/snap/tenv/372/.tenv/Terraform/${{ parameters.terraformVersion }}/terraform"
-              DESTINATION_DIR="/snap/bin/terraform"
-              sudo cp $SOURCE_DIR $DESTINATION_DIR
-              terraform -v
-            displayName: Install Terraform ${{ parameters.terraformVersion }}
+          - task: TerraformInstaller@1
+            displayName: "Install Terraform ${{ parameters.terraformVersion }}"
+            inputs:
+              terraformVersion: ${{ parameters.terraformVersion }}
 
           - bash: |
               terraform init -backend=false
