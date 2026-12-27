@@ -1,27 +1,3 @@
-# trigger:
-#   branches:
-#     include:
-#       - main
-#   paths:
-#     include:
-#       - terraform/cloudflare/**
-#       - .azdo/infrastructure/terraform-dns.yml
-#       - .azdo/infrastructure/traefik_ip.py
-#       - .azdo/templates/cloudflare-prepare-steps.yml
-#       - .azdo/templates/terraform-*.yml
-
-# pr:
-#   branches:
-#     include:
-#       - main
-#   paths:
-#     include:
-#       - terraform/cloudflare/**
-#       - .azdo/infrastructure/terraform-dns.yml
-#       - .azdo/infrastructure/traefik_ip.py
-#       - .azdo/templates/cloudflare-prepare-steps.yml
-#       - .azdo/templates/terraform-*.yml
-
 trigger: none
 pr: none
 
@@ -40,7 +16,6 @@ stages:
     parameters:
       stageName: ${{ variables.planStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -61,7 +36,6 @@ stages:
     parameters:
       stageName: ${{ variables.applyStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

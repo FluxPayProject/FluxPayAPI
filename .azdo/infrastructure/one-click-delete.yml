@@ -15,7 +15,6 @@ stages:
       dependsOn: []
       planArtifactName: cloudflare-destroy-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -30,7 +29,6 @@ stages:
       stageName: Cloudflare_Destroy
       planArtifactName: cloudflare-destroy-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -47,7 +45,6 @@ stages:
       dependsOn: [Cloudflare_Destroy]
       planArtifactName: azure-destroy-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -64,7 +61,6 @@ stages:
       stageName: Azure_Destroy
       planArtifactName: azure-destroy-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

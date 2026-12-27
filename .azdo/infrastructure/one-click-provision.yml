@@ -24,7 +24,6 @@ stages:
       dependsOn: []
       planArtifactName: azure-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -41,7 +40,6 @@ stages:
       stageName: Azure_Apply
       planArtifactName: azure-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -67,7 +65,6 @@ stages:
       dependsOn: [FluxCD_Ansible]
       planArtifactName: cloudflare-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -89,7 +86,6 @@ stages:
       stageName: Cloudflare_Apply
       planArtifactName: cloudflare-plan
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

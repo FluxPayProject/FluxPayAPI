@@ -16,7 +16,6 @@ stages:
     parameters:
       stageName: ${{ variables.planStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
@@ -30,7 +29,6 @@ stages:
     parameters:
       stageName: ${{ variables.applyStageName }}
       vmImage: ubuntu-latest
-      terraformVersion: $(terraformVersion)
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)

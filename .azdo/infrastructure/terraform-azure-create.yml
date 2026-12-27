@@ -1,17 +1,3 @@
-#pr:
-#  paths:
-#    include:
-#      - terraform
-#      - build/terraform-plan-apply.yml
-#    exclude:
-#      - terraform/README.md
-
-#trigger:
-#  batch: true
-#  branches:
-#    include:
-#      - docs
-
 trigger: none
 pr: none
 
