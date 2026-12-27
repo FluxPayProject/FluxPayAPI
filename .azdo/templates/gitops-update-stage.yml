@@ -5,6 +5,10 @@ parameters:
   - name: preview
     type: boolean
     default: false
+  - name: gitopsRepository
+    type: string
+  - name: gitopsToken
+    type: string
 stages:
   - stage: GitOps
     dependsOn: Helm
@@ -43,8 +47,8 @@ stages:
             env:
               RELEASE_DIR: $(Pipeline.Workspace)/release
               VENV: $(Agent.TempDirectory)/fluxpay-gitops-venv
-              GITOPS_REPOSITORY: $(gitops-repository)
-              GITOPS_TOKEN: $(gitops-token)
+              GITOPS_REPOSITORY: ${{ parameters.gitopsRepository }}
+              GITOPS_TOKEN: ${{ parameters.gitopsToken }}
               SERVICE: ${{ parameters.service }}
               SOURCE_COMMIT: $(Build.SourceVersion)
               PR_NUMBER: $(System.PullRequest.PullRequestNumber)

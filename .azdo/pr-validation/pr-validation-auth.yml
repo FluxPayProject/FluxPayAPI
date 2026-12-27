@@ -76,5 +76,7 @@ stages:
       dockerStage: 'PR_Validation_${{ variables.appName }}'
   - template: ../templates/gitops-update-stage.yml
     parameters:
+      gitopsRepository: $(gitops-repository)
+      gitopsToken: $(gitops-token)
       service: authorization
       preview: true

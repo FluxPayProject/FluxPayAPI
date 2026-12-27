@@ -40,4 +40,6 @@ stages:
       dockerStage: 'Build_Test_Push_${{ variables.appName }}'
   - template: ../templates/gitops-update-stage.yml
     parameters:
+      gitopsRepository: $(gitops-repository)
+      gitopsToken: $(gitops-token)
       service: consumer
