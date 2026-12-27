@@ -11,7 +11,7 @@ parameters:
   - name: terraformVersion
     displayName: "Terraform Version"
     type: string
-    default: "latest"
+    default: "1.16.0"
 
   - name: workingDirectory
     displayName: "Working Directory"
