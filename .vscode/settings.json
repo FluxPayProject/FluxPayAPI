@@ -46,6 +46,7 @@
     "sonarcloud",
     "tamasfe",
     "tenantid",
+    "tenv",
     "tfstate",
     "tfstatecontainer",
     "tfstatestorage",

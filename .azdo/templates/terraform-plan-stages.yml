@@ -1,69 +1,69 @@
 parameters:
   - name: stageName
-    displayName: 'Stage name display name'
+    displayName: "Stage name display name"
     type: string
 
   - name: vmImage
-    displayName: 'Vm Image'
-    default: 'ubuntu-latest'
+    displayName: "Vm Image"
+    default: "ubuntu-latest"
     type: string
 
   - name: terraformVersion
-    displayName: 'Terraform Version'
+    displayName: "Terraform Version"
     type: string
-    default: 'latest'
+    default: "latest"
 
   - name: terraformBasePath
-    displayName: 'Terraform base path checked by fmt'
+    displayName: "Terraform base path checked by fmt"
     type: string
-    default: '$(System.DefaultWorkingDirectory)/terraform/infrastructure'
+    default: "$(System.DefaultWorkingDirectory)/terraform/infrastructure"
 
   - name: workingDirectory
-    displayName: 'Working Directory for Terraform'
+    displayName: "Working Directory for Terraform"
     type: string
 
   - name: storageAccount
-    displayName: 'Storage Account'
+    displayName: "Storage Account"
     type: string
 
   - name: storageContainer
-    displayName: 'Storage Container'
+    displayName: "Storage Container"
     type: string
 
   - name: stateFile
-    displayName: 'State File'
+    displayName: "State File"
     type: string
 
   - name: sasToken
-    displayName: 'Sas Token'
+    displayName: "Sas Token"
     type: string
 
   - name: subscriptionId
-    displayName: 'Azure Subscription Id'
+    displayName: "Azure Subscription Id"
     type: string
-    default: ''
+    default: ""
 
   - name: clientId
-    displayName: 'Azure Client Id'
+    displayName: "Azure Client Id"
     type: string
-    default: ''
+    default: ""
 
   - name: clientSecret
-    displayName: 'Azure Client Secret'
+    displayName: "Azure Client Secret"
     type: string
-    default: ''
+    default: ""
 
   - name: tenantId
-    displayName: 'Azure Tenant Id'
+    displayName: "Azure Tenant Id"
     type: string
-    default: ''
+    default: ""
 
   - name: destroy
-    displayName: 'Should destroy infrastructure'
+    displayName: "Should destroy infrastructure"
     type: boolean
 
   - name: terraformEnvironment
-    displayName: 'Additional Terraform environment variables'
+    displayName: "Additional Terraform environment variables"
     type: object
     default: {}
 
@@ -79,6 +79,10 @@ parameters:
     type: stepList
     default: []
 
+  - name: terraformVersion
+    type: string
+    default: 1.16.0
+
 stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
@@ -92,10 +96,14 @@ stages:
           - checkout: self
             fetchDepth: 0
 
-          - task: TerraformInstaller@1.2.3
-            displayName: 'Install Terraform ${{ parameters.terraformVersion }}'
-            inputs:
-              terraformVersion: '${{ parameters.terraformVersion }}'
+          - bash: |
+              sudo snap install tenv
+              tenv tf install ${{ parameters.terraformVersion }}
+              SOURCE_DIR="~/snap/tenv/current/.tenv/Terraform/${{ parameters.terraformVersion }}/terraform"
+              DESTINATION_DIR="/usr/bin/terraform"
+              sudo cp $SOURCE_DIR $DESTINATION_DIR
+              terraform -v
+            displayName: Install Terraform ${{ parameters.terraformVersion }}
 
           - bash: |
               terraform init -backend=false
@@ -104,7 +112,7 @@ stages:
             displayName: "Run tf validate"
             env:
               TF_BASE_PATH: ${{ parameters.terraformBasePath }}
-            workingDirectory: '${{ parameters.workingDirectory }}'
+            workingDirectory: "${{ parameters.workingDirectory }}"
 
           - bash: |
               terraform init \
@@ -113,7 +121,7 @@ stages:
                 -backend-config="key=${TF_STATE_BLOB_FILE}" \
                 -backend-config="sas_token=${TF_STATE_BLOB_SAS_TOKEN}" \
                 -reconfigure
-            displayName: 'Terraform Init'
+            displayName: "Terraform Init"
             workingDirectory: ${{ parameters.workingDirectory }}
             env:
               TF_STATE_BLOB_ACCOUNT_NAME: ${{ parameters.storageAccount }}
@@ -124,39 +132,39 @@ stages:
           - ${{ parameters.preparePlanSteps }}
 
           - ${{ if eq(parameters.destroy, false) }}:
-            - bash: |
-                terraform plan -out main.tfplan
-              displayName: 'Terraform Plan'
-              workingDirectory: ${{ parameters.workingDirectory }}
-              env:
-                ARM_SUBSCRIPTION_ID: ${{ parameters.subscriptionId }}
-                ARM_CLIENT_ID: ${{ parameters.clientId }}
-                ARM_CLIENT_SECRET: ${{ parameters.clientSecret }}
-                ARM_TENANT_ID: ${{ parameters.tenantId }}
-                ${{ each variable in parameters.terraformEnvironment }}:
-                  ${{ variable.key }}: ${{ variable.value }}
+              - bash: |
+                  terraform plan -out main.tfplan
+                displayName: "Terraform Plan"
+                workingDirectory: ${{ parameters.workingDirectory }}
+                env:
+                  ARM_SUBSCRIPTION_ID: ${{ parameters.subscriptionId }}
+                  ARM_CLIENT_ID: ${{ parameters.clientId }}
+                  ARM_CLIENT_SECRET: ${{ parameters.clientSecret }}
+                  ARM_TENANT_ID: ${{ parameters.tenantId }}
+                  ${{ each variable in parameters.terraformEnvironment }}:
+                    ${{ variable.key }}: ${{ variable.value }}
 
           - ${{ if eq(parameters.destroy, true) }}:
-            - bash: |
-                terraform plan -destroy -out main.tfplan
-              displayName: 'Terraform Plan'
-              workingDirectory: ${{ parameters.workingDirectory }}
-              env:
-                ARM_SUBSCRIPTION_ID: ${{ parameters.subscriptionId }}
-                ARM_CLIENT_ID: ${{ parameters.clientId }}
-                ARM_CLIENT_SECRET: ${{ parameters.clientSecret }}
-                ARM_TENANT_ID: ${{ parameters.tenantId }}
-                ${{ each variable in parameters.terraformEnvironment }}:
-                  ${{ variable.key }}: ${{ variable.value }}
+              - bash: |
+                  terraform plan -destroy -out main.tfplan
+                displayName: "Terraform Plan"
+                workingDirectory: ${{ parameters.workingDirectory }}
+                env:
+                  ARM_SUBSCRIPTION_ID: ${{ parameters.subscriptionId }}
+                  ARM_CLIENT_ID: ${{ parameters.clientId }}
+                  ARM_CLIENT_SECRET: ${{ parameters.clientSecret }}
+                  ARM_TENANT_ID: ${{ parameters.tenantId }}
+                  ${{ each variable in parameters.terraformEnvironment }}:
+                    ${{ variable.key }}: ${{ variable.value }}
 
           - bash: |
               cp main.tfplan "${BUILD_ARTIFACTSTAGINGDIRECTORY}/"
-            displayName: 'Copy Plan'
+            displayName: "Copy Plan"
             workingDirectory: ${{ parameters.workingDirectory }}
 
           - task: PublishBuildArtifacts@1
-            displayName: 'Publish Artifacts'
+            displayName: "Publish Artifacts"
             inputs:
-              PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+              PathtoPublish: "$(Build.ArtifactStagingDirectory)"
               ArtifactName: ${{ parameters.planArtifactName }}
-              publishLocation: 'Container'
+              publishLocation: "Container"
