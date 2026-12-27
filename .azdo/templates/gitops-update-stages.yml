@@ -17,8 +17,6 @@ stages:
     ${{ else }}:
       condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
     displayName: Commit release versions to FluxCD
-    variables:
-      - group: FluxPay_GitOps_Writer
     jobs:
       - job: UpdateFlux
         workspace:

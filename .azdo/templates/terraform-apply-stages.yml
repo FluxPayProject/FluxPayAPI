@@ -87,8 +87,6 @@ stages:
                 - checkout: self
                   fetchDepth: 0
 
-                - download: none
-
                 - download: current
                   artifact: ${{ parameters.planArtifactName }}
 
