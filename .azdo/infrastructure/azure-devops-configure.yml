@@ -9,8 +9,6 @@ parameters:
 
 variables:
   - group: FluxPay-secrets-manual-only
-  - name: terraformVersion
-    value: "1.16.0"
   - name: workingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/azure-devops"
   - name: storageAccount
