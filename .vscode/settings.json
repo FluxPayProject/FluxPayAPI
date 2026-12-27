@@ -29,6 +29,7 @@
     "isort",
     "keepends",
     "Kolosov",
+    "kubeconfig",
     "kustomizations",
     "mypy",
     "Nikolas",

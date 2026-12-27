@@ -1,4 +1,3 @@
-#trigger: none
 #pr:
 #  paths:
 #    include:
@@ -6,6 +5,12 @@
 #      - build/terraform-plan-apply.yml
 #    exclude:
 #      - terraform/README.md
+
+#trigger:
+#  batch: true
+#  branches:
+#    include:
+#      - docs
 
 trigger: none
 pr: none
@@ -16,9 +21,9 @@ variables:
   - name: System.Debug
     value: "false"
   - name: planStageName
-    value: "Terraform_Plan_Destroy"
+    value: "Terraform_Plan"
   - name: applyStageName
-    value: "Terraform_Destroy"
+    value: "Terraform_Apply"
   # - name: TF_LOG
   #   value: 'INFO'
 
@@ -31,13 +36,13 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)
       clientSecret: $(library-client-secret)
       tenantId: $(library-tenant-id)
-      destroy: true
+      destroy: false
 
   - template: ../templates/terraform-apply-stages.yml
     parameters:
@@ -47,7 +52,7 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)

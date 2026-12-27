@@ -16,8 +16,6 @@ variables:
   - group: Cloudflare_API_Key
   - name: cloudflareWorkingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
-  - name: cloudflareStateFile
-    value: fluxpay.cloudflare.tfstate
   - name: aksResourceGroup
     value: rg-aks-d01
   - name: aksClusterName
@@ -34,7 +32,7 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)
@@ -51,7 +49,7 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)
@@ -76,7 +74,7 @@ stages:
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
       destroy: false
       preparePlanSteps:
@@ -95,7 +93,7 @@ stages:
       workingDirectory: $(cloudflareWorkingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: [Cloudflare_Plan]

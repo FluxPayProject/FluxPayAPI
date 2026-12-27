@@ -11,8 +11,23 @@ resource "azuredevops_variable_group" "terraform_backend_settings" {
   }
 
   variable {
-    name  = "library-state-file"
-    value = var.infrastructure_state_key
+    name  = "library-azure-state-file"
+    value = var.library_azure_state_file
+  }
+
+  variable {
+    name  = "library-azdo-state-file"
+    value = var.library_azdo_state_file
+  }
+
+  variable {
+    name  = "library-cloudflare-state-file"
+    value = var.library_cloudflare_state_file
+  }
+
+  variable {
+    name  = "library-sonarcloud-state-file"
+    value = var.sonarcloud_token
   }
 
   variable {

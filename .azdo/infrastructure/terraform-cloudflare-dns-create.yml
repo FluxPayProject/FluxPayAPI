@@ -27,8 +27,6 @@ variables:
   - group: Terraform_Backend_StateFile_Settings
   - name: workingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
-  - name: cloudflareStateFile
-    value: fluxpay.cloudflare.tfstate
   - name: aksResourceGroup
     value: rg-aks-d01
   - name: aksClusterName
@@ -48,7 +46,7 @@ stages:
       workingDirectory: $(workingDirectory)
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(cloudflareStateFile)
+      stateFile: $(library-cloudflare-state-file)
       sasToken: $(library-sas-token)
       destroy: false
       preparePlanSteps:

@@ -1,3 +1,4 @@
+#trigger: none
 #pr:
 #  paths:
 #    include:
@@ -6,12 +7,6 @@
 #    exclude:
 #      - terraform/README.md
 
-#trigger:
-#  batch: true
-#  branches:
-#    include:
-#      - docs
-
 trigger: none
 pr: none
 
@@ -19,11 +14,11 @@ variables:
   - group: Terraform_Azure_Credentials
   - group: Terraform_Backend_StateFile_Settings
   - name: System.Debug
-    value: 'false'
+    value: "false"
   - name: planStageName
-    value: "Terraform_Plan"
+    value: "Terraform_Plan_Destroy"
   - name: applyStageName
-    value: "Terraform_Apply"
+    value: "Terraform_Destroy"
   # - name: TF_LOG
   #   value: 'INFO'
 
@@ -36,13 +31,13 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)
       clientSecret: $(library-client-secret)
       tenantId: $(library-tenant-id)
-      destroy: false
+      destroy: true
 
   - template: ../templates/terraform-apply-stages.yml
     parameters:
@@ -52,12 +47,12 @@ stages:
       workingDirectory: $(System.DefaultWorkingDirectory)/terraform/infrastructure/environments/dev
       storageAccount: $(library-storage-account)
       storageContainer: $(library-storage-container)
-      stateFile: $(library-state-file)
+      stateFile: $(library-azure-state-file)
       sasToken: $(library-sas-token)
       subscriptionId: $(library-subscription-id)
       clientId: $(library-client-id)
       clientSecret: $(library-client-secret)
       tenantId: $(library-tenant-id)
       environment: dev
-      dependsOn: [ '${{ variables.planStageName }}' ]
+      dependsOn: ["${{ variables.planStageName }}"]
       condition: ${{ variables.planStageName }}

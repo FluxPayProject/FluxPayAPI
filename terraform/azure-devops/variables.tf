@@ -43,10 +43,28 @@ variable "backend_container_name" {
   default     = "tfstatecontainer01"
 }
 
-variable "infrastructure_state_key" {
+variable "library_azure_state_file" {
   description = "Blob key used by the Azure infrastructure Terraform root."
   type        = string
   default     = "fluxpay.azure.tfstate"
+}
+
+variable "library_azdo_state_file" {
+  description = "Blob key used by the Azure DevOps infrastructure Terraform root."
+  type        = string
+  default     = "fluxpay.azdo.tfstate"
+}
+
+variable "library_cloudflare_state_file" {
+  description = "Blob key used by the Cloudflare Terraform root."
+  type        = string
+  default     = "fluxpay.cloudflare.tfstate"
+}
+
+variable "library_sonarcloud_state_file" {
+  description = "Blob key used by the SonarCloud Terraform root."
+  type        = string
+  default     = "fluxpay.sonarcloud.tfstate"
 }
 
 variable "azure_client_id" {
