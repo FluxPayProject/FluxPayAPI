@@ -66,10 +66,6 @@ parameters:
     type: object
     default: []
 
-  - name: stageCondition
-    type: string
-    default: succeeded()
-
   - name: planArtifactName
     type: string
     default: drop
@@ -82,7 +78,6 @@ stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
     dependsOn: ${{ parameters.dependsOn }}
-    condition: ${{ parameters.stageCondition }}
     jobs:
       - job: ${{ parameters.stageName }}
         displayName: ${{ parameters.stageName }}

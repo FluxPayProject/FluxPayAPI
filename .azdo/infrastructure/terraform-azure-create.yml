@@ -60,4 +60,3 @@ stages:
       tenantId: $(library-tenant-id)
       environment: dev
       dependsOn: ["${{ variables.planStageName }}"]
-      condition: ${{ variables.planStageName }}

@@ -45,15 +45,6 @@ parameters:
     displayName: "Depends On"
     type: object
 
-  - name: condition
-    displayName: "Condition"
-    type: string
-
-  - name: additionalCondition
-    displayName: "Additional stage condition"
-    type: string
-    default: "true"
-
   - name: subscriptionId
     displayName: "Azure Subscription Id"
     type: string
@@ -83,7 +74,6 @@ stages:
   - stage: ${{ parameters.stageName }}
     displayName: ${{ parameters.stageName }}
     dependsOn: ${{ parameters.dependsOn }}
-    condition: and(succeeded('${{ parameters.condition }}'), ${{ parameters.additionalCondition }})
     jobs:
       - deployment: ${{ parameters.stageName }}
         displayName: ${{ parameters.stageName }}

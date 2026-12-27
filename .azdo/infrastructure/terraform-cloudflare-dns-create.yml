@@ -66,9 +66,5 @@ stages:
       sasToken: $(library-sas-token)
       environment: dev
       dependsOn: ["${{ variables.planStageName }}"]
-      condition: ${{ variables.planStageName }}
-      additionalCondition: >-
-        or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
