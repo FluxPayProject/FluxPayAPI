@@ -1,40 +1,40 @@
 parameters:
   - name: stageName
-    displayName: 'Stage name display name'
+    displayName: "Stage name display name"
     type: string
 
   - name: vmImage
-    displayName: 'Vm Image'
-    default: 'ubuntu-latest'
+    displayName: "Vm Image"
+    default: "ubuntu-latest"
     type: string
 
   - name: terraformVersion
-    displayName: 'Terraform Version'
+    displayName: "Terraform Version"
     type: string
-    default: 'latest'
+    default: "latest"
 
   - name: workingDirectory
-    displayName: 'Working Directory'
+    displayName: "Working Directory"
     type: string
 
   - name: storageAccount
-    displayName: 'Storage Account'
+    displayName: "Storage Account"
     type: string
 
   - name: storageContainer
-    displayName: 'Storage Container'
+    displayName: "Storage Container"
     type: string
 
   - name: stateFile
-    displayName: 'State File'
+    displayName: "State File"
     type: string
 
   - name: sasToken
-    displayName: 'Sas Token'
+    displayName: "Sas Token"
     type: string
 
   - name: environment
-    displayName: 'Environment'
+    displayName: "Environment"
     type: string
 
   - name: planArtifactName
@@ -42,40 +42,40 @@ parameters:
     default: drop
 
   - name: dependsOn
-    displayName: 'Depends On'
+    displayName: "Depends On"
     type: object
 
   - name: condition
-    displayName: 'Condition'
+    displayName: "Condition"
     type: string
 
   - name: additionalCondition
-    displayName: 'Additional stage condition'
+    displayName: "Additional stage condition"
     type: string
-    default: 'true'
+    default: "true"
 
   - name: subscriptionId
-    displayName: 'Azure Subscription Id'
+    displayName: "Azure Subscription Id"
     type: string
-    default: ''
+    default: ""
 
   - name: clientId
-    displayName: 'Azure Client Id'
+    displayName: "Azure Client Id"
     type: string
-    default: ''
+    default: ""
 
   - name: clientSecret
-    displayName: 'Azure Client Secret'
+    displayName: "Azure Client Secret"
     type: string
-    default: ''
+    default: ""
 
   - name: tenantId
-    displayName: 'Azure Tenant Id'
+    displayName: "Azure Tenant Id"
     type: string
-    default: ''
+    default: ""
 
   - name: terraformEnvironment
-    displayName: 'Additional Terraform environment variables'
+    displayName: "Additional Terraform environment variables"
     type: object
     default: {}
 
@@ -102,10 +102,16 @@ stages:
                 - download: current
                   artifact: ${{ parameters.planArtifactName }}
 
-                - task: TerraformInstaller@1.2.3
-                  displayName: 'Install Terraform ${{ parameters.terraformVersion }}'
-                  inputs:
-                    terraformVersion: '${{ parameters.terraformVersion }}'
+                - bash: |
+                    sudo snap install tenv
+                    tenv tf install ${{ parameters.terraformVersion }}
+                    tenv tf use ${{ parameters.terraformVersion }}
+                    echo "$PATH"
+                    SOURCE_DIR="/home/runner/snap/tenv/372/.tenv/Terraform/${{ parameters.terraformVersion }}/terraform"
+                    DESTINATION_DIR="/snap/bin/terraform"
+                    sudo cp $SOURCE_DIR $DESTINATION_DIR
+                    terraform -v
+                  displayName: Install Terraform ${{ parameters.terraformVersion }}
 
                 - bash: |
                     terraform init \
@@ -114,7 +120,7 @@ stages:
                       -backend-config="key=${TF_STATE_BLOB_FILE}" \
                       -backend-config="sas_token=${TF_STATE_BLOB_SAS_TOKEN}" \
                       -reconfigure
-                  displayName: 'Terraform Init'
+                  displayName: "Terraform Init"
                   workingDirectory: ${{ parameters.workingDirectory }}
                   env:
                     TF_STATE_BLOB_ACCOUNT_NAME: ${{ parameters.storageAccount }}
@@ -124,12 +130,12 @@ stages:
 
                 - bash: |
                     cp "${PIPELINE_WORKSPACE}/${{ parameters.planArtifactName }}/main.tfplan" main.tfplan
-                  displayName: 'Copy Plan'
+                  displayName: "Copy Plan"
                   workingDirectory: ${{ parameters.workingDirectory }}
 
                 - bash: |
                     terraform apply -parallelism=15 -auto-approve "main.tfplan"
-                  displayName: 'Terraform Apply'
+                  displayName: "Terraform Apply"
                   workingDirectory: ${{ parameters.workingDirectory }}
                   env:
                     ARM_SUBSCRIPTION_ID: ${{ parameters.subscriptionId }}
