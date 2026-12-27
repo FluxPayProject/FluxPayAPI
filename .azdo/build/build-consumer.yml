@@ -24,17 +24,16 @@ stages:
   - template: ../templates/docker-build-stage.yml
     parameters:
       stageName: 'Build_Test_Push_${{ variables.appName }}'
-      docker:
-        cleanupDocker: true
-        jobName: 'Build_Test_Push_${{ variables.appName }}'
-        solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
-        buildConfiguration: 'Release'
-        unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj'
-        shouldRunUnitTests: true
-        shouldRunIntegrationTests: true
-        integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj'
-        dockerServiceConnection: 'Docker_Hub_Connection'
-        scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh'
+      cleanupDocker: true
+      jobName: 'Build_Test_Push_${{ variables.appName }}'
+      solution: '$(System.DefaultWorkingDirectory)/FluxPayAPI.sln'
+      buildConfiguration: 'Release'
+      unitTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.UnitTests/FluxPayAPI.Consumer.UnitTests.csproj'
+      shouldRunUnitTests: true
+      shouldRunIntegrationTests: true
+      integrationTestsProjectPath: '$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj'
+      dockerServiceConnection: 'Docker_Hub_Connection'
+      scriptFile: '$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh'
   - template: ../templates/helm-publish-stage.yml
     parameters:
       service: consumer

@@ -1,8 +1,35 @@
 parameters:
   - name: stageName
     type: string
-  - name: docker
-    type: object
+  - name: jobName
+    type: string
+  - name: solution
+    type: string
+  - name: buildConfiguration
+    type: string
+    default: Release
+  - name: unitTestsProjectPath
+    type: string
+    default: ''
+  - name: shouldRunUnitTests
+    type: boolean
+    default: true
+  - name: shouldRunIntegrationTests
+    type: boolean
+    default: true
+  - name: integrationTestsProjectPath
+    type: string
+    default: ''
+  - name: gitVersionVersion
+    type: string
+    default: '7.0.x'
+  - name: dockerServiceConnection
+    type: string
+  - name: scriptFile
+    type: string
+  - name: cleanupDocker
+    type: boolean
+    default: false
 
 stages:
   - stage: ${{ parameters.stageName }}
@@ -10,6 +37,140 @@ stages:
     dependsOn: []
     condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
     jobs:
-      - template: docker-build-push-jobs.yml
-        parameters:
-          ${{ insert }}: ${{ parameters.docker }}
+      - job: ${{ parameters.jobName }}
+        workspace:
+          clean: all
+        displayName: ${{ parameters.jobName }}
+        condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+        variables:
+          NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+        steps:
+          - checkout: self
+            fetchDepth: 0
+            persistCredentials: false
+
+          - task: gitversion-setup@5.0.0
+            displayName: 'GitVersion Setup'
+            condition: succeeded()
+            inputs:
+              versionSpec: ${{ parameters.gitVersionVersion }}
+
+          - task: gitversion-execute@5.0.0
+            name: version_step # step id used as a reference for output values
+            displayName: Determine Version
+            condition: succeeded()
+
+          - bash: |
+              set -euo pipefail
+              version="${SEM_VER}-run.${RUN_ID}"
+              mkdir -p "$RELEASE_DIR"
+              printf '%s\n' "$version" > "$RELEASE_DIR/version.txt"
+              echo "##vso[build.updatebuildnumber]$version"
+            displayName: 'Set Build Version'
+            condition: succeeded()
+            env:
+              SEM_VER: $(version_step.SemVer)
+              RUN_ID: $(Build.BuildId)
+              RELEASE_DIR: $(Pipeline.Workspace)/release
+
+          - bash: |
+              echo "Version: $SEM_VER"
+              echo "Commit: $COMMIT"
+              echo "Branch: $SOURCE_BRANCH"
+            displayName: 'Build information'
+            condition: succeeded()
+            env:
+              SEM_VER: $(version_step.SemVer)
+              COMMIT: $(Build.SourceVersion)
+              SOURCE_BRANCH: $(Build.SourceBranch)
+
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | nuget.config | **/*.csproj'
+              restoreKeys: |
+                nuget | "$(Agent.OS)" | nuget.config
+              path: $(NUGET_PACKAGES)
+
+          - ${{ if or(parameters.shouldRunUnitTests, parameters.shouldRunIntegrationTests) }}:
+              - task: DotNetCoreCLI@2
+                displayName: 'Build solution'
+                inputs:
+                  command: 'build'
+                  projects: '${{ parameters.solution }}'
+                  arguments: >-
+                    --configuration ${{ parameters.buildConfiguration }}
+                    --verbosity minimal
+                    -p:Version=$(version_step.SemVer)
+
+          - ${{ if eq(parameters.shouldRunUnitTests, true) }}:
+              - task: DotNetCoreCLI@2
+                displayName: 'Run unit tests'
+                inputs:
+                  command: 'test'
+                  projects: '${{ parameters.unitTestsProjectPath }}'
+                  arguments: >-
+                    --configuration ${{ parameters.buildConfiguration }}
+                    --verbosity minimal
+                    --no-build
+                    --collect "Code Coverage"
+
+          - ${{ if eq(parameters.shouldRunIntegrationTests, true) }}:
+              - task: DotNetCoreCLI@2
+                displayName: 'Run integration tests'
+                inputs:
+                  command: 'test'
+                  projects: '${{ parameters.integrationTestsProjectPath }}'
+                  arguments: >-
+                    --configuration ${{ parameters.buildConfiguration }}
+                    --verbosity minimal
+                    --no-build
+                    --collect "Code Coverage"
+
+          - task: Docker@2
+            displayName: 'Docker Hub Login'
+            inputs:
+              command: login
+              containerRegistry: ${{ parameters.dockerServiceConnection }}
+
+          # The shared build script publishes with buildx --push using this login.
+          - bash: |
+              set -euo pipefail
+              case "$SOURCE_BRANCH" in
+                refs/heads/main|refs/tags/v*)
+                  export DOCKER_PUBLISH_LATEST=true DOCKER_CACHE_TAG=buildcache-v2-release
+                  ;;
+                *) export DOCKER_PUBLISH_LATEST=false ;;
+              esac
+              if [[ "$BUILD_REASON" == PullRequest ]]; then
+                export DOCKER_PUBLISH_LATEST=false DOCKER_CACHE_TAG=buildcache-v2-pr
+              fi
+              bash "$SCRIPT_FILE" "$(cat "$RELEASE_DIR/version.txt")"
+              jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$DOCKER_METADATA_FILE" > "$RELEASE_DIR/image.digest"
+            displayName: 'Docker Build and Push'
+            env:
+              SCRIPT_FILE: ${{ parameters.scriptFile }}
+              RELEASE_DIR: $(Pipeline.Workspace)/release
+              SOURCE_BRANCH: $(Build.SourceBranch)
+              BUILD_REASON: $(Build.Reason)
+              DOCKER_METADATA_FILE: $(Agent.TempDirectory)/fluxpay-image-metadata.json
+
+          - publish: $(Pipeline.Workspace)/release
+            artifact: release
+            displayName: Publish release metadata
+
+          - ${{ if eq(parameters.cleanupDocker, true) }}:
+              - task: Docker@2
+                displayName: 'Docker Hub Logout'
+                condition: always()
+                inputs:
+                  command: logout
+                  containerRegistry: ${{ parameters.dockerServiceConnection }}
+
+              - bash: |
+                  set -euo pipefail
+                  docker ps -aq | xargs -r docker rm -f
+                  docker system prune --all --force
+                  docker volume prune --all --force
+                displayName: Clean up CI Docker resources
+                condition: always()
