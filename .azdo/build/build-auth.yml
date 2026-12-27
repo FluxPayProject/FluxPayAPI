@@ -27,7 +27,7 @@ stages:
       shouldRunIntegrationTests: true
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj"
       dockerServiceConnection: "Docker_Hub_Connection"
-      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-auth.sh"
   - template: ../templates/helm-publish-stages.yml
     parameters:
       ghcrUser: $(ghcr-user)

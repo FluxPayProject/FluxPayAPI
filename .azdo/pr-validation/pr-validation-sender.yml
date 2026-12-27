@@ -20,7 +20,7 @@ pr:
       - charts/sender/**
       - scripts/gitops/**
       - scripts/docker-build.sh
-      - scripts/dockerhub/build-sender.sh
+      - scripts/docker-build-dockerhub/build-sender.sh
 
     exclude:
       # Docs
@@ -66,7 +66,7 @@ stages:
       shouldRunIntegrationTests: true
       shouldRunUnitTests: true
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/sender/FluxPayAPI.Sender.IntegrationTests/FluxPayAPI.Sender.IntegrationTests.csproj"
-      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-sender.sh"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-sender.sh"
       dockerServiceConnection: "Docker_Hub_Connection"
   - template: ../templates/helm-publish-stages.yml
     parameters:

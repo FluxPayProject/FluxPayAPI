@@ -20,7 +20,7 @@ pr:
       - charts/consumer/**
       - scripts/gitops/**
       - scripts/docker-build.sh
-      - scripts/dockerhub/build-consumer.sh
+      - scripts/docker-build-dockerhub/build-consumer.sh
 
     exclude:
       # Docs
@@ -66,7 +66,7 @@ stages:
       shouldRunUnitTests: true
       shouldRunIntegrationTests: true
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/consumer/FluxPayAPI.Consumer.IntegrationTests/FluxPayAPI.Consumer.IntegrationTests.csproj"
-      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-consumer.sh"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-consumer.sh"
       dockerServiceConnection: "Docker_Hub_Connection"
   - template: ../templates/helm-publish-stages.yml
     parameters:

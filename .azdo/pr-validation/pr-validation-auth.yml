@@ -20,7 +20,7 @@ pr:
       - charts/authorization/**
       - scripts/gitops/**
       - scripts/docker-build.sh
-      - scripts/dockerhub/build-auth.sh
+      - scripts/docker-build-dockerhub/build-auth.sh
 
     exclude:
       # Docs
@@ -65,7 +65,7 @@ stages:
       shouldRunUnitTests: false
       shouldRunIntegrationTests: true
       integrationTestsProjectPath: "$(System.DefaultWorkingDirectory)/src/authorization/FluxPayAPI.Authorization.IntegrationTests/FluxPayAPI.Authorization.IntegrationTests.csproj"
-      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/dockerhub/build-auth.sh"
+      scriptFile: "$(System.DefaultWorkingDirectory)/scripts/docker-build-dockerhub/build-auth.sh"
       dockerServiceConnection: "Docker_Hub_Connection"
   - template: ../templates/helm-publish-stages.yml
     parameters:
