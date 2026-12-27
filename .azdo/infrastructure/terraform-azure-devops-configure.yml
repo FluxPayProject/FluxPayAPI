@@ -22,7 +22,6 @@ stages:
   - template: ../templates/terraform-plan-stages.yml
     parameters:
       stageName: Azure_DevOps_Plan
-      stageCondition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
       dependsOn: []
       planArtifactName: azure-devops-plan
       vmImage: ubuntu-latest
@@ -63,8 +62,7 @@ stages:
       dependsOn: [Azure_DevOps_Plan]
       condition: Azure_DevOps_Plan
       additionalCondition: >-
-        and(${{ eq(parameters.applyChanges, true) }},
-        eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+        and(${{ eq(parameters.applyChanges, true) }}
       terraformEnvironment:
         AZDO_PERSONAL_ACCESS_TOKEN: $(lib-manual-azure-devops-pat)
         TF_VAR_backend_sas_token: $(lib-manual-backend-sas-token)
