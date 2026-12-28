@@ -12,17 +12,21 @@ and this project adheres to [Semantic Versioning v2.0.0](https://semver.org/spec
 - Skipped: FP-11. Organization README update
 - Skipped: FP-22. Write Python scripts for Terraform
 - FP-12. Organization description
-- FP-67. Fix Docker build cache hits for GitHub Actions pipelines
 - FP-29. Collect Kubernetes logs with Alloy and Loki
+- FP-30. Instrument FluxPay services with OpenTelemetry and send traces to Tempo
+- FP-31. Verify the full observability stack end to end
+- FP-45. Set up Microsoft Entra ID for Grafana sign-in
 - FP-61. Propose Logging tech stack and configuration
+- FP-67. Fix Docker build cache hits for GitHub Actions pipelines
 - FP-69. Fix monitoring-alloy-logs Daemon set stuck in Pending
 - FP-70. Implement Kubernetes Descheduler for balanced pods scaling
 - FP-71. Move all flux-kustomizations, helm repositories, helm releases under flux-system namespace
 - FP-72. Refactor FluxPay microservices FluxCD manifests
 - FP-73. Refactor Monitoring FluxCD manifests
 - FP-75. Increase max pods count for node pool in Terraform
-- FP-78. Refactor Azure DevOps Terraform module
 - FP-77. Manage Terraform version in Azure Pipelines efficiently
+- FP-78. Refactor Azure DevOps Terraform module
+- FP-79. Add an Azure DevOps pipeline to configure SonarCloud with Terraform
 - FP-80. Refactors in Azure DevOps Terraform + Azure Pipelines
 
 ## [2.3.0] - 23-Dec-2026
