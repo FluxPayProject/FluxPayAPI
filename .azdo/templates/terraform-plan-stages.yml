@@ -57,6 +57,10 @@ parameters:
     displayName: "Should destroy infrastructure"
     type: boolean
 
+  - name: beforeInitSteps
+    type: stepList
+    default: []
+
   - name: terraformEnvironment
     displayName: "Additional Terraform environment variables"
     type: object
@@ -91,6 +95,8 @@ stages:
             displayName: "Install Terraform ${{ parameters.terraformVersion }}"
             inputs:
               terraformVersion: ${{ parameters.terraformVersion }}
+
+          - ${{ parameters.beforeInitSteps }}
 
           - bash: |
               terraform init -backend=false

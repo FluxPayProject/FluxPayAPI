@@ -28,6 +28,7 @@ terraform/azure-devops/backend.hcl
 terraform/azure-devops/*.tfvars
 terraform/azure-devops/*.tfvars.json
 !terraform/sonarcloud/.terraform.lock.hcl
+terraform/sonarcloud/terraform.d/plugins/
 terraform/sonarcloud/backend.hcl
 terraform/sonarcloud/*.tfvars
 terraform/sonarcloud/*.tfvars.json

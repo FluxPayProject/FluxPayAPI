@@ -83,6 +83,12 @@ locals {
       yaml_path      = ".azdo/infrastructure/terraform-cloudflare-dns-create.yml"
       default_branch = "refs/heads/develop"
     }
+    sonarcloud_configure = {
+      name           = "SonarCloud Configure"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/terraform-sonarcloud-configure.yml"
+      default_branch = "refs/heads/develop"
+    }
     azure_devops_configure = {
       name           = "Azure DevOps Configure"
       folder         = "\\Infrastructure"
@@ -143,6 +149,10 @@ locals {
     fluxcd_ansible = {
       variable_group_id = azuredevops_variable_group.fluxcd_ansible_vault.id
       pipeline_key      = "fluxcd_ansible"
+    }
+    backend_sonarcloud = {
+      variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
+      pipeline_key      = "sonarcloud_configure"
     }
     backend_create = {
       variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
@@ -262,6 +272,15 @@ resource "azuredevops_pipeline_authorization" "docker_hub" {
   pipeline_id = azuredevops_build_definition.pipeline[each.value].id
 }
 
+resource "azuredevops_pipeline_authorization" "sonarcloud_settings" {
+  count = var.manage_sonarcloud ? 1 : 0
+
+  project_id  = var.project_id
+  resource_id = azuredevops_variable_group.sonarcloud[0].id
+  type        = "variablegroup"
+  pipeline_id = azuredevops_build_definition.pipeline["sonarcloud_configure"].id
+}
+
 resource "azuredevops_pipeline_authorization" "sonarcloud" {
   count = var.manage_sonarcloud ? 1 : 0
 
@@ -297,7 +316,7 @@ resource "azuredevops_pipeline_authorization" "release_variable_group" {
 }
 
 resource "azuredevops_pipeline_authorization" "environment" {
-  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop", "one_click_provision", "one_click_delete"])
+  for_each = toset(["terraform_create", "terraform_destroy", "cloudflare_dns", "cloudflare_drop", "sonarcloud_configure", "one_click_provision", "one_click_delete"])
 
   project_id  = var.project_id
   resource_id = azuredevops_environment.dev.id

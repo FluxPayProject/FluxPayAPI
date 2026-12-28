@@ -14,6 +14,17 @@ is disabled so the project receives analysis from the pipeline.
 The gate requires A ratings for reliability, security and maintainability on
 new code, at most 3% duplicated lines, and review of all new security hotspots.
 
+## Azure DevOps
+
+Run **Infrastructure → Azure DevOps Configure** on `develop` to register
+**Infrastructure → SonarCloud Configure** and grant it access to the backend
+and SonarCloud variable groups. The existing `lib-manual-sonarcloud-token`
+must have the user permissions listed below.
+
+Run **SonarCloud Configure** manually. Plan stops if the state lacks
+`sonarqube_project.fluxpay_api`. After a successful Plan, **SonarCloud_Apply**
+automatically applies the saved plan.
+
 ## Initialize
 
 Use Terraform 1.16+, Bash, curl and jq. The SonarQube Cloud organization needs
@@ -33,7 +44,7 @@ Create the ignored `backend.hcl` locally.
 ```hcl
 storage_account_name = "tfstatestorage011"
 container_name       = "tfstatecontainer01"
-key                  = "sonarcloud-fluxpay.tfstate"
+key                  = "fluxpay.sonarcloud.tfstate"
 sas_token            = "<Azure state container SAS token>"
 ```
 

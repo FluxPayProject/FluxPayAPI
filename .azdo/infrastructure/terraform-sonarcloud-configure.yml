@@ -1,0 +1,58 @@
+trigger: none
+pr: none
+
+variables:
+  - group: Terraform_Backend_StateFile_Settings
+  - group: SonarCloud_Settings
+  - name: workingDirectory
+    value: "$(System.DefaultWorkingDirectory)/terraform/sonarcloud"
+  - name: downloadSonarQubeProvider
+    value: |
+      set -euo pipefail
+      version="$(terraform version -json | jq -er '.provider_selections["registry.terraform.io/sonarsource/sonarqube"]')"
+      curl -fsSLO --retry 3 --create-dirs \
+        --output-dir terraform.d/plugins/registry.terraform.io/sonarsource/sonarqube \
+        "https://github.com/SonarSource/terraform-provider-sonarqube/releases/download/v${version}/terraform-provider-sonarqube_${version}_linux_amd64.zip"
+
+stages:
+  - template: ../templates/terraform-plan-stages.yml
+    parameters:
+      stageName: SonarCloud_Plan
+      destroy: false
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-sonarcloud-state-file)
+      sasToken: $(library-sas-token)
+      beforeInitSteps:
+        - bash: ${{ variables.downloadSonarQubeProvider }}
+          displayName: Download pinned SonarQube provider
+          workingDirectory: $(workingDirectory)
+      terraformEnvironment:
+        SONARQUBE_TOKEN: $(library-sonarcloud-token)
+      preparePlanSteps:
+        - bash: |
+            set -euo pipefail
+            if ! terraform state list sonarqube_project.fluxpay_api | grep -q .; then
+              echo "Expected FluxPayAPI project missing from SonarCloud state. Check library-sonarcloud-state-file."
+              exit 1
+            fi
+          displayName: Verify existing SonarCloud state
+          workingDirectory: $(workingDirectory)
+
+  - template: ../templates/terraform-apply-stages.yml
+    parameters:
+      stageName: SonarCloud_Apply
+      dependsOn: [SonarCloud_Plan]
+      environment: dev
+      workingDirectory: $(workingDirectory)
+      storageAccount: $(library-storage-account)
+      storageContainer: $(library-storage-container)
+      stateFile: $(library-sonarcloud-state-file)
+      sasToken: $(library-sas-token)
+      beforeInitSteps:
+        - bash: ${{ variables.downloadSonarQubeProvider }}
+          displayName: Download pinned SonarQube provider
+          workingDirectory: $(workingDirectory)
+      terraformEnvironment:
+        SONARQUBE_TOKEN: $(library-sonarcloud-token)
