@@ -45,5 +45,10 @@
     "node": ">=24.16.0 <25",
     "npm": ">=11.16.0 <12"
   },
-  "packageManager": "npm@11.16.0"
+  "packageManager": "npm@11.16.0",
+  "overrides": {
+    "lmdb": {
+      "msgpackr": "2.1.4"
+    }
+  }
 }
