@@ -1,3 +1,8 @@
+output "oidc_issuer_url" {
+  description = "OIDC issuer URL for federated credentials on AKS service accounts."
+  value       = azurerm_kubernetes_cluster.aks.oidc_issuer_url
+}
+
 output "id" {
   description = "AKS cluster resource ID."
   value       = azurerm_kubernetes_cluster.aks.id

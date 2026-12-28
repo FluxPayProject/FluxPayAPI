@@ -110,6 +110,8 @@ on commits to `main` using Microsoft-hosted agents.
 
 ## Monitoring and observability
 
+See [Grafana sign-in with Microsoft Entra ID](docs/entra-id/README.md#8-grafana-sign-in) for the Web redirects, AKS federated credential, security group and administrator assignments.
+
 The [dev AKS metrics design](docs/monitoring/METRICS.md) covers Prometheus discovery and storage, FluxPay and Kubernetes metrics, SLOs, Grafana dashboards, and Alertmanager.
 
 - [Logging](docs/monitoring/LOGGING.md) — Centralized logging with Alloy and Loki, structured .NET logs and Grafana searches.

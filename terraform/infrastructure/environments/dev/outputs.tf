@@ -1,3 +1,8 @@
+output "aks_oidc_issuer_url" {
+  description = "Issuer URL for the Grafana federated credential in Microsoft Entra ID."
+  value       = module.aks.oidc_issuer_url
+}
+
 output "rg_name" {
   description = "AKS resource group name."
   value       = azurerm_resource_group.public.name
