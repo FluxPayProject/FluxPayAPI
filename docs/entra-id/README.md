@@ -1,5 +1,7 @@
 # Microsoft Entra ID setup for FluxPay
 
+For the standalone production pipeline, start with [Entra ID Automation](ENTRA_ID_AUTOMATION.md). The portal walkthrough below also covers local development.
+
 Use this guide to recreate the FluxPay app registration in a Microsoft Entra tenant. The [Microsoft Graph manifest reference](entra-manifest.json) includes the registration settings and identifiers. Credential values and timestamps are omitted.
 
 For monitoring access, follow [Grafana sign-in](#8-grafana-sign-in). Grafana uses a separate single-tenant registration and its own group.
@@ -78,7 +80,7 @@ Go to **Certificates & secrets → Client secrets → New client secret**. Creat
 Set these environment variables for Authorization.
 
 - `AzureAd__TenantId` and `AzureAd__ClientId` — the IDs of the target tenant and new registration.
-- `FLUXPAY_AD_CLIENT_SECRET` — the new secret's **Value** from the secret store. Authorization reads this environment variable directly.
+- `ENTRA_ID_AUTH_SECRET` — the new secret's **Value** from the secret store. Authorization reads this environment variable directly.
 - `AzureAd__Authority` — `https://login.microsoftonline.com/<TENANT_ID>/v2.0/`.
 - `AzureAd__AzureAdTokenUrl` — `https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token`.
 - `AzureAd__Scopes` — `api://<CLIENT_ID>/FluxPayAuth.All openid offline_access`.
@@ -91,8 +93,8 @@ Update `AzureAd__TenantId`, `AzureAd__ClientId`, `AzureAd__Instance`, and `Azure
 ### Where to set the values
 
 - **IDE or dotnet** — Pass the variables to the Authorization process. The HTTPS launch profile uses `https://localhost:7000`. Use `dotnet dev-certs https --trust` to trust the development certificate on a supported system.
-- **Docker Compose** — The Compose file passes `FLUXPAY_AD_CLIENT_SECRET` from the environment. Set additional variables for the relevant containers in a local Compose override. The default Compose mapping exposes Authorization at `http://localhost:7000`. If you use the registered HTTPS callback on that port, configure a matching HTTPS endpoint.
-- **AKS** — Set public configuration in Helm values under `env`, including the `AzureAd__Scopes` override in the GitOps overlay. The Authorization chart sources `FLUXPAY_AD_CLIENT_SECRET` from the key of the same name in the `azure-ad-auth` Kubernetes Secret in the release namespace. The deployment uses SOPS for GitOps secrets. Match the public ingress host to the Web callback.
+- **Docker Compose** — The Compose file passes `ENTRA_ID_AUTH_SECRET` from the environment. Set additional variables for the relevant containers in a local Compose override. The default Compose mapping exposes Authorization at `http://localhost:7000`. If you use the registered HTTPS callback on that port, configure a matching HTTPS endpoint.
+- **AKS** — Set public configuration in Helm values under `env`, including the `AzureAd__Scopes` override in the GitOps overlay. The Authorization chart sources `ENTRA_ID_AUTH_SECRET` from the key of the same name in the `entra-id-auth-secret` Kubernetes Secret in the release namespace. The deployment uses SOPS for GitOps secrets. Match the public ingress host to the Web callback.
 
 [Authorization appsettings](../../src/authorization/FluxPayAPI.Authorization.Presentation/appsettings.json) · [Authorization Helm chart](../../charts/authorization/README.md) · [Docker Compose](../../docker-compose.yaml)
 

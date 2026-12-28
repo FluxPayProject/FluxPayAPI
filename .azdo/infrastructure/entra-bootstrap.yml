@@ -1,0 +1,101 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: operation
+    type: string
+    default: Reconcile
+    values: [Create, Adopt, Reconcile, RotateSecret, RetireSecret]
+  - name: applicationObjectId
+    type: string
+    default: '-'
+  - name: credentialKeyId
+    type: string
+    default: '-'
+  - name: applyChanges
+    type: boolean
+    default: false
+
+variables:
+  - group: FluxPay_GitOps_Writer
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Plan
+    jobs:
+      - job: Inspect
+        steps:
+            - checkout: self
+              persistCredentials: false
+              clean: true
+            - bash: |
+                set -euo pipefail
+                python3 -m venv "$(Agent.TempDirectory)/entra-tools"
+                "$(Agent.TempDirectory)/entra-tools/bin/pip" install 'ruamel.yaml==0.18.10'
+              displayName: Prepare YAML tools
+            - task: AzureCLI@2
+              name: entra
+              displayName: plan FluxPay Entra configuration
+              inputs:
+                azureSubscription: Azure_Connection
+                scriptType: bash
+                scriptLocation: inlineScript
+                visibleAzLogin: false
+                inlineScript: |
+                  set -euo pipefail
+                  export PATH="$(Agent.TempDirectory)/entra-tools/bin:$PATH"
+                  python scripts/entra/bootstrap.py
+              env:
+                MODE: plan
+                OPERATION: ${{ parameters.operation }}
+                APPLICATION_OBJECT_ID: ${{ parameters.applicationObjectId }}
+                CREDENTIAL_KEY_ID: ${{ parameters.credentialKeyId }}
+                GH_TOKEN: $(gitops-token)
+                GITOPS_REPOSITORY: $(gitops-repository)
+
+  - ${{ if eq(parameters.applyChanges, true) }}:
+      - stage: Apply
+        dependsOn: Plan
+        lockBehavior: sequential
+        variables:
+          reviewedPlan: $[ stageDependencies.Plan.Inspect.outputs['entra.fingerprint'] ]
+        jobs:
+          - deployment: ConfigureEntra
+            environment: fluxpay-entra
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                      - checkout: self
+                        persistCredentials: false
+                        clean: true
+                      - bash: |
+                          set -euo pipefail
+                          python3 -m venv "$(Agent.TempDirectory)/entra-tools"
+                          "$(Agent.TempDirectory)/entra-tools/bin/pip" install 'ruamel.yaml==0.18.10'
+                          if ! command -v sops >/dev/null; then
+                            GOBIN="$(Agent.TempDirectory)/entra-tools/bin" go install github.com/getsops/sops/v3/cmd/sops@v3.10.2
+                          fi
+                        displayName: Prepare YAML and SOPS tools
+                      - task: AzureCLI@2
+                        name: entra
+                        displayName: apply FluxPay Entra configuration
+                        inputs:
+                          azureSubscription: Azure_Connection
+                          scriptType: bash
+                          scriptLocation: inlineScript
+                          visibleAzLogin: false
+                          inlineScript: |
+                            set -euo pipefail
+                            export PATH="$(Agent.TempDirectory)/entra-tools/bin:$PATH"
+                            python scripts/entra/bootstrap.py
+                        env:
+                          MODE: apply
+                          OPERATION: ${{ parameters.operation }}
+                          APPLICATION_OBJECT_ID: ${{ parameters.applicationObjectId }}
+                          CREDENTIAL_KEY_ID: ${{ parameters.credentialKeyId }}
+                          GH_TOKEN: $(gitops-token)
+                          GITOPS_REPOSITORY: $(gitops-repository)
+                          REVIEWED_PLAN: $(reviewedPlan)

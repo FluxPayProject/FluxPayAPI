@@ -42,6 +42,12 @@ locals {
       yaml_path      = ".azdo/security/security.yml"
       default_branch = "refs/heads/main"
     }
+    entra_automation = {
+      name           = "Entra ID Automation"
+      folder         = "\\Infrastructure"
+      yaml_path      = ".azdo/infrastructure/entra-bootstrap.yml"
+      default_branch = "refs/heads/develop"
+    }
     one_click_provision = {
       name           = "One-click provision"
       folder         = "\\Infrastructure"
@@ -118,6 +124,10 @@ locals {
   }
 
   variable_group_pipeline_authorizations = {
+    entra_gitops = {
+      variable_group_id = azuredevops_variable_group.fluxpay_gitops_writer.id
+      pipeline_key      = "entra_automation"
+    }
     one_click_backend = {
       variable_group_id = azuredevops_variable_group.terraform_backend_settings.id
       pipeline_key      = "one_click_provision"
