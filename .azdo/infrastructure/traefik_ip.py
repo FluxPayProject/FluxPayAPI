@@ -84,7 +84,7 @@ def main():
             KUBE_LOGIN_SUCCESS = False
         if KUBE_LOGIN_SUCCESS:
             address = wait_for_traefik_ip(env)
-            os.environ["TF_VAR_traefik_public_ip"] = address
+            print(f"##vso[task.setvariable variable=TF_VAR_traefik_public_ip]{address}")
 
 
 if __name__ == "__main__":

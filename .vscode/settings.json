@@ -46,6 +46,7 @@
     "serviceendpoint",
     "serviceprincipalid",
     "serviceprincipalkey",
+    "setvariable",
     "sonarcloud",
     "tamasfe",
     "tenantid",

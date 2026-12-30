@@ -18,6 +18,7 @@ steps:
       workingDirectory: ${{ parameters.workingDirectory }}
       inlineScript: |
         exec python3 "$(System.DefaultWorkingDirectory)/.azdo/infrastructure/traefik_ip.py"
+        echo "Public IP is: $TF_VAR_traefik_public_ip"
     env:
       AKS_RESOURCE_GROUP: ${{ parameters.aksResourceGroup }}
       AKS_CLUSTER_NAME: ${{ parameters.aksClusterName }}
