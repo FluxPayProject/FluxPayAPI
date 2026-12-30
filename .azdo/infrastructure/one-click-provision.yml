@@ -17,7 +17,7 @@ variables:
   - name: cloudflareWorkingDirectory
     value: "$(System.DefaultWorkingDirectory)/terraform/cloudflare/environments/dev"
   - name: aksResourceGroup
-    value: rg-fluxpay-aks-node-d01
+    value: rg-fluxpay-aks-d01
   - name: aksClusterName
     value: fluxpay-aks-d01
 
