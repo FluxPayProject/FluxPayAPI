@@ -84,6 +84,7 @@ stages:
             aksClusterName: $(aksClusterName)
       terraformEnvironment:
         CLOUDFLARE_API_TOKEN: $(cloudflare-api-key)
+        TF_VAR_traefik_public_ip: $(TF_VAR_traefik_public_ip)
 
   - template: ../templates/terraform-apply-stages.yml
     parameters:
