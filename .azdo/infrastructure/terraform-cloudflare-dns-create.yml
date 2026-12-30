@@ -11,7 +11,7 @@ variables:
   - name: applyStageName
     value: "Cloudflare_Apply"
   - name: aksResourceGroup
-    value: rg-fluxpay-aks-node-d01
+    value: rg-fluxpay-aks-d01
   - name: aksClusterName
     value: fluxpay-aks-d01
 
